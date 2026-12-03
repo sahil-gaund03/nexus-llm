@@ -1,0 +1,63 @@
+NEXUS-LLM - REFERENCES AND ASSUMPTIONS
+======================================
+
+OFFICIAL / PRIMARY REFERENCES
+------------------------------
+
+1. Google Colab FAQ
+https://research.google.com/colaboratory/faq.html
+Use for current resource-limit, GPU availability and runtime-lifetime guidance.
+Important: Colab says resource limits and GPU availability vary. Free notebooks may run for at most 12 hours depending on availability and usage patterns; this is not a guaranteed session length.
+
+2. Google Antigravity documentation
+https://antigravity.google/docs/
+Use for current agent, editor, terminal, browser and product behavior.
+Antigravity's capabilities and availability may vary by app version, operating system and account rollout.
+
+3. Antigravity getting started
+https://antigravity.google/docs/cli-getting-started?app=antigravity-ide
+Use for setup and supported surfaces.
+
+4. Hugging Face FineWeb-Edu dataset
+https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu
+The dataset card currently identifies ODC-By 1.0 and notes Common Crawl terms. Always re-check the live card and terms at the time of use.
+
+5. FineWeb-Edu dataset card / README
+https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu/blob/main/README.md
+Use for data description, known limitations and licensing information.
+
+6. Hugging Face Static Spaces documentation
+https://huggingface.co/docs/hub/main/en/spaces-sdks-static
+Use for static website hosting and build-step configuration.
+Static Spaces support HTML/JavaScript and build commands for frontend frameworks such as React.
+
+7. Hugging Face Spaces overview
+https://huggingface.co/docs/hub/en/spaces-overview
+Use for current Space types and hosting capabilities.
+
+ASSUMPTIONS TO VERIFY
+--------------------
+- User will use Antigravity on Windows.
+- User will use GitHub as the code bridge.
+- User will start Colab sessions manually unless a supported integration is proven.
+- Free Colab GPU access may be unavailable at some times.
+- FineWeb-Edu is the preferred first dataset candidate, but final approval depends on terms and sample inspection.
+- NEXUS-5M is the first model target; actual parameter count is measured.
+- ONNX Runtime Web is a candidate browser runtime, not a guaranteed result.
+- Hugging Face Static Space is the preferred frontend hosting candidate; verify current deployment and asset delivery behavior.
+- The website should not need a continuously running model server if browser inference works.
+- A public model repository and public Static Space require explicit user approval.
+
+IMPORTANT TECHNICAL UNCERTAINTIES
+---------------------------------
+1. Exact training token budget cannot be fixed until GPU throughput and storage are measured.
+2. Exact training duration cannot be guaranteed.
+3. ONNX export of a custom autoregressive Transformer may require simplification or a fixed-shape approach.
+4. Browser generation speed depends on browser, hardware, runtime provider, sequence length and model size.
+5. Dataset quality and suitability must be inspected, not assumed from the dataset name.
+6. Model performance may be weak; this is expected for a small model trained with limited compute.
+7. Public hosting quotas and file delivery behavior can change.
+
+DOCUMENTATION POLICY
+--------------------
+This pack is a project plan as of 03 December 2026. Before implementation, re-check live official documentation for changed product capabilities, package compatibility, dataset terms and hosting limits. If a reference is unavailable or has changed, record the replacement source and the date checked.

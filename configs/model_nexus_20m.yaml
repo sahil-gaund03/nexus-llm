@@ -1,0 +1,16 @@
+# NEXUS-20M optional scale-up configuration (DEFERRED until NEXUS-5M passes all gates)
+name: "nexus-20m"
+status: "deferred_optional"
+vocab_size: 8000
+context_length: 512
+n_layers: 8
+n_heads: 6
+d_model: 384
+d_ff: 1536
+dropout: 0.1
+activation: "gelu"
+norm_type: "layernorm"
+positional_encoding: "learned"
+bias: true
+weight_tying: true
+init_std: 0.02

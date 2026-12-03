@@ -1,0 +1,9 @@
+# Pinned runtime dependencies for Google Colab / pip environments.
+# Note: torch==2.6.0 installs CUDA-enabled wheels on Linux/Colab PyPI and CPU wheels on Windows PyPI.
+torch==2.6.0
+tokenizers==0.22.2
+datasets==5.0.0
+huggingface-hub==1.23.0
+numpy==2.4.6
+pyyaml==6.0.3
+tqdm==4.68.4

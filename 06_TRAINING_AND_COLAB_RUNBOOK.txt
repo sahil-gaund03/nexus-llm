@@ -1,0 +1,226 @@
+NEXUS-LLM - TRAINING AND GOOGLE COLAB RUNBOOK
+=============================================
+
+1. PURPOSE
+----------
+Antigravity engineers the training system. Google Colab executes training on a cloud runtime. The local laptop is used for editing, small tests and browser development, not full GPU training.
+
+2. IMPORTANT COLAB LIMITATIONS
+------------------------------
+- GPU access is not guaranteed on the free tier.
+- GPU type and available memory can vary.
+- Usage limits and maximum runtime can change.
+- A notebook can disconnect or be terminated.
+- A GPU runtime does not automatically mean the GPU is actually being used.
+- Do not design a plan that requires one uninterrupted multi-day session.
+- Checkpointing and resume are required from the beginning.
+
+3. NOTEBOOK DESIGN
+------------------
+Create notebooks/nexus_colab_training.ipynb with clearly labelled sections:
+
+Cell group 1: Environment
+- Print Python version.
+- Print PyTorch version.
+- Print CUDA availability.
+- Print GPU name and memory if CUDA is available.
+- Print disk and RAM information.
+- Stop with a clear message if a GPU is required for the selected training config but unavailable.
+
+Cell group 2: Connect storage
+- Mount Google Drive only when user chooses to.
+- Create project checkpoint folder.
+- Verify write/read access.
+- Never print tokens or secret values.
+
+Cell group 3: Get code
+- Clone the GitHub repository or pull a selected branch/commit.
+- For private repositories, use a secure method and never embed token in notebook source.
+- Print commit hash.
+- Ensure working tree/version is known.
+
+Cell group 4: Install dependencies
+- Install pinned compatible dependencies.
+- Print versions.
+- Avoid upgrading packages blindly.
+- Run a small import check.
+
+Cell group 5: Dataset
+- Load only approved dataset configuration and bounded sample.
+- Read current dataset card/terms before first use.
+- Stream or shard data.
+- Run cleaning and split validation.
+- Save data manifest.
+- Display document/token counts.
+
+Cell group 6: Tokenizer
+- Train custom tokenizer on training split.
+- Save tokenizer artifact to persistent storage.
+- Run encode/decode tests.
+- Record vocabulary size and hash.
+
+Cell group 7: Model smoke test
+- Instantiate NEXUS-5M config.
+- Print exact parameter count.
+- Run one forward pass.
+- Run one backward pass.
+- Verify finite loss and gradients.
+- Estimate memory use.
+
+Cell group 8: Pilot training
+- Use small sequence length and batch size.
+- Train a bounded number of steps.
+- Log loss, learning rate, throughput and memory.
+- Save checkpoint every configured interval.
+- Verify checkpoint file exists and is readable.
+
+Cell group 9: Main training
+- Only after pilot review.
+- Load approved config.
+- Resume from checkpoint if available.
+- Save periodic checkpoint and latest checkpoint.
+- Keep a separate best-validation checkpoint.
+- Record run metadata.
+
+Cell group 10: Evaluation
+- Evaluate held-out validation data.
+- Calculate loss and perplexity consistently.
+- Generate fixed prompt samples.
+- Save metrics JSON/CSV and sample text.
+- Do not fabricate or hand-edit metrics.
+
+Cell group 11: Export
+- Load best checkpoint.
+- Export to ONNX only after PyTorch inference works.
+- Validate output parity.
+- Record model size and export warnings.
+- Save tokenizer assets alongside model artifact.
+
+Cell group 12: Package artifacts
+- Copy approved artifacts to Drive.
+- Produce checksums and manifest.
+- Upload to Hugging Face only after user approval.
+- Never upload private credentials or raw data without license review.
+
+4. TRAINING LOOP REQUIREMENTS
+-----------------------------
+The loop should:
+- Set random seeds.
+- Set train/eval modes correctly.
+- Use optimizer.zero_grad(set_to_none=True) or equivalent.
+- Compute next-token cross-entropy.
+- Check loss is finite.
+- Backpropagate.
+- Optionally use gradient clipping.
+- Step optimizer and scheduler in documented order.
+- Log step, train loss, learning rate, tokens/sec and elapsed time.
+- Evaluate periodically.
+- Save resumable checkpoints.
+- Handle KeyboardInterrupt/runtime interruption gracefully where possible.
+
+5. CHECKPOINT CONTENTS
+----------------------
+A resumable checkpoint should include:
+- model state_dict
+- optimizer state_dict
+- scheduler state_dict
+- global step
+- epoch or data position if applicable
+- random-number generator states where practical
+- model config
+- training config
+- tokenizer identifier/hash
+- dataset manifest identifier/hash
+- best validation metric so far
+- software versions
+
+Use atomic-save strategy where possible: write temporary file then rename after successful completion. Keep a recent checkpoint and a best checkpoint. Do not keep unlimited checkpoints; configure retention.
+
+6. STORAGE STRATEGY
+-------------------
+- Source code: GitHub.
+- Small configs/logs/reports: GitHub where appropriate.
+- Temporary runtime data: Colab local disk.
+- Persistent checkpoints: Google Drive or another approved persistent store.
+- Final model: Hugging Face model repository.
+- Never store huge checkpoints in Git history.
+- Confirm available Drive quota before planning large artifacts.
+- If Drive is unavailable, save a local runtime checkpoint and clearly warn that it may be lost when the runtime ends.
+
+7. COLAB + ANTIGRAVITY WORKFLOW
+------------------------------
+Basic reliable workflow:
+1. Antigravity writes and tests code locally.
+2. User reviews and approves changes.
+3. Push approved code to GitHub.
+4. Open Colab notebook.
+5. Select an available GPU runtime if offered.
+6. Run environment-check cells.
+7. Confirm GPU availability and actual CUDA device.
+8. Run notebook cells for the selected milestone.
+9. Save checkpoints/logs to persistent storage.
+10. Share logs, metrics and error traces with Antigravity.
+11. Antigravity analyzes results and proposes a code/config change.
+12. Review and approve changes, push updated code, then rerun.
+
+The built-in Gemini agent in Colab may assist with notebook authoring and multi-step notebook tasks. It is a separate agent from Antigravity. Do not assume the two agents share memory, workspace or runtime automatically. Any direct agent-to-agent connection must be tested and documented; the baseline workflow must work without it.
+
+8. PILOT BEFORE MAIN TRAINING
+-----------------------------
+Do not launch the main run until:
+- Dataset pipeline tests pass.
+- Tokenizer tests pass.
+- Model shape and causal mask tests pass.
+- One forward/backward pass succeeds.
+- Checkpoint save and resume pass.
+- GPU memory has been measured.
+- Pilot training produces finite loss.
+- Validation code is checked.
+
+9. TRAINING BUDGET DECISION
+---------------------------
+After pilot:
+- Measure tokens/second.
+- Measure peak GPU memory.
+- Measure time per N steps.
+- Estimate duration for candidate token budgets.
+- Account for interruptions and checkpoint overhead.
+- Select a realistic target that fits available sessions.
+- Do not choose a huge token budget merely to make the project sound impressive.
+
+10. RECOVERY
+------------
+If runtime disconnects:
+- Reopen notebook.
+- Reconnect persistent storage.
+- Pull the exact code commit used by the run.
+- Load the latest valid checkpoint.
+- Verify model/config/tokenizer/data hashes.
+- Resume from saved step.
+- Record interruption and resumed run IDs.
+
+If CUDA out-of-memory:
+- Stop run cleanly if possible.
+- Reduce micro-batch size.
+- Use gradient accumulation to preserve effective batch size if appropriate.
+- Reduce sequence length only with an explicit experiment record.
+- Consider mixed precision only if hardware supports it and tests pass.
+- Do not silently change the model architecture.
+
+If no GPU:
+- Run CPU tests only.
+- Do not leave a long training job running on a weak CPU.
+- Wait for an available GPU session or reconsider the experiment scale.
+
+11. GEMINI COLAB AGENT
+----------------------
+The Colab built-in Gemini agent can be used as a notebook assistant, but it does not replace:
+- source control
+- automated tests
+- data provenance
+- training checkpoints
+- code review
+- reproducibility
+- Antigravity's project-wide engineering plan
+
+Use it for notebook-specific assistance and ask it to explain changes. Do not allow it to change model architecture or data scope without recording the decision.

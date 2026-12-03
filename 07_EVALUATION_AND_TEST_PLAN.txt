@@ -1,0 +1,118 @@
+NEXUS-LLM - EVALUATION AND TEST PLAN
+====================================
+
+1. TEST PYRAMID
+---------------
+A. Unit tests (fast, run locally)
+- tokenizer encode/decode
+- model tensor shapes
+- causal attention mask
+- parameter count
+- loss computation
+- generation stopping
+- checkpoint serialization
+
+B. Integration tests
+- dataset shard -> tokenizer -> batch
+- batch -> model -> loss
+- training step -> checkpoint -> reload
+- PyTorch model -> ONNX export -> ONNX inference
+
+C. End-to-end tests
+- run tiny training job
+- evaluate checkpoint
+- generate sample
+- load exported model in browser
+- submit prompt through website
+
+2. MODEL TESTS
+--------------
+- Input shape and output shape are correct.
+- No NaN or infinity in logits/loss.
+- Gradients exist and are finite.
+- Causal mask prevents future-token influence.
+- Batch size one and multiple batch sizes work.
+- Short and maximum supported context lengths work.
+- Checkpoint reload gives matching outputs in eval mode within expected tolerance.
+- Generation respects maximum token count.
+- EOS stopping works if EOS is used.
+
+3. TRAINING TESTS
+-----------------
+- Tiny training run completes.
+- Loss is finite.
+- Checkpoint is created.
+- Resume restores step and optimizer state.
+- Run metadata is written.
+- Validation data is not included in training batches.
+- Repeated evaluation on same checkpoint/data is stable within expected numeric tolerance.
+
+4. METRICS
+----------
+Primary:
+- Training cross-entropy loss.
+- Validation cross-entropy loss.
+- Perplexity, calculated as exponential of mean token-level negative log likelihood when applicable.
+- Tokens per second.
+- Training steps and elapsed time.
+- Peak GPU memory.
+- Model parameter count.
+- Model artifact size.
+
+Interpretation:
+- Lower validation loss indicates better next-token prediction on that validation distribution.
+- Perplexity is tokenizer-dependent and dataset-dependent.
+- Do not compare perplexity across different tokenizers/corpora as if directly equivalent.
+- A falling training loss alone does not prove generalization.
+- Watch for validation loss flattening or rising while training loss continues to fall.
+
+5. QUALITATIVE EVALUATION
+-------------------------
+Create a fixed prompt set containing short educational prompts, such as:
+- "Photosynthesis is"
+- "A computer network is"
+- "The water cycle"
+- "In mathematics, a prime number"
+- "A simple explanation of gravity:"
+- "An algorithm is"
+
+These are qualitative examples, not a formal benchmark. Store exact prompts, decoding settings, checkpoint ID and generated text. Show examples selected transparently; do not cherry-pick only successful outputs.
+
+6. BROWSER EXPORT TESTS
+-----------------------
+- Compare PyTorch and ONNX logits for same input.
+- Define numeric tolerance and explain differences.
+- Verify tokenizer output matches Python implementation.
+- Verify ONNX Runtime Web loads model.
+- Verify WebGPU provider if supported.
+- Verify WASM fallback if supported.
+- Measure download size, memory and generation latency.
+- Test unsupported-browser error state.
+- Test refresh and model reloading.
+- Confirm no third-party LLM API requests occur.
+
+7. RELEASE GATES
+----------------
+Gate 1: Model implementation accepted after unit tests.
+Gate 2: Data pipeline accepted after data card and leakage checks.
+Gate 3: Pilot accepted after successful checkpoint/resume and stable metrics.
+Gate 4: Main training accepted after documented run and evaluation.
+Gate 5: Export accepted after parity test.
+Gate 6: Website accepted after browser testing.
+Gate 7: Public release accepted after license, attribution, privacy and documentation review.
+
+8. REPORTING
+------------
+Every public metric must be reproducible from raw logs or saved metric files. Include:
+- run ID
+- date
+- git commit
+- model config
+- dataset manifest
+- tokenizer version
+- hardware
+- training steps/tokens
+- validation metrics
+- known caveats
+
+Never invent values, fill missing values with estimates, or describe an unrun experiment as completed.

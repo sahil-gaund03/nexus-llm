@@ -1,0 +1,42 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Large datasets, binary shards, and model checkpoints (never commit to Git)
+data/raw/
+data/processed/
+*.bin
+*.npy
+*.npz
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.onnx.data
+checkpoints/
+
+# Frontend build artifacts and dependencies
+web/node_modules/
+web/dist/
+web/.vite/
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

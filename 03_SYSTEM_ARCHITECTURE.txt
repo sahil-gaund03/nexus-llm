@@ -1,0 +1,217 @@
+NEXUS-LLM - SYSTEM ARCHITECTURE
+===============================
+
+1. HIGH-LEVEL ARCHITECTURE
+--------------------------
+LOCAL DEVELOPMENT:
+Windows laptop
+  -> Antigravity workspace
+  -> Git repository
+  -> local Python environment for linting, unit tests and tiny CPU smoke tests
+  -> React development server for UI testing
+
+CLOUD TRAINING:
+GitHub repository
+  -> Colab notebook
+  -> install pinned project dependencies
+  -> verify runtime and GPU
+  -> acquire/stream public dataset
+  -> clean and shard data
+  -> train custom tokenizer
+  -> tokenize dataset
+  -> train PyTorch Transformer
+  -> validate and save checkpoints
+  -> export model
+  -> upload artifacts to Hugging Face model repository
+
+PUBLIC DEMO:
+Hugging Face Static Space
+  -> React static website
+  -> downloads model/tokenizer assets from model repository
+  -> ONNX Runtime Web executes model in visitor's browser
+  -> UI displays generated output
+
+2. REPOSITORY STRUCTURE (PROPOSED)
+----------------------------------
+nexus-llm/
+  README.md
+  LICENSE
+  .gitignore
+  .env.example
+  pyproject.toml
+  requirements.txt
+  configs/
+    model_nexus_5m.yaml
+    model_nexus_20m.yaml
+    training_smoke.yaml
+    training_pilot.yaml
+    training_main.yaml
+  docs/
+    PROJECT_BRIEF.md
+    DATA_CARD.md
+    MODEL_CARD.md
+    EXPERIMENT_LOG.md
+    ARCHITECTURE.md
+  data/
+    README.md
+    manifests/
+    processed/              (gitignored; local/runtime only)
+  tokenizer/
+    train_tokenizer.py
+    tokenizer_config.json
+    README.md
+  nexus/
+    __init__.py
+    model/
+      transformer.py
+      attention.py
+      embeddings.py
+      config.py
+    data/
+      source.py
+      clean.py
+      deduplicate.py
+      shard.py
+      dataset.py
+    training/
+      train.py
+      optimizer.py
+      scheduler.py
+      checkpoint.py
+      metrics.py
+    evaluation/
+      evaluate.py
+      perplexity.py
+      generate.py
+    export/
+      export_onnx.py
+      validate_export.py
+  notebooks/
+    nexus_colab_training.ipynb
+  scripts/
+    run_smoke_test.py
+    count_parameters.py
+    validate_dataset.py
+  tests/
+    test_tokenizer.py
+    test_data_pipeline.py
+    test_model_shapes.py
+    test_causal_mask.py
+    test_checkpoint_resume.py
+    test_generation.py
+    test_export_parity.py
+  experiments/
+    README.md
+    logs/                   (small logs only; no huge artifacts)
+  web/
+    package.json
+    vite.config.ts
+    index.html
+    src/
+      app/
+      components/
+      pages/
+      inference/
+      styles/
+    public/
+  .github/
+    workflows/
+      tests.yml
+
+This structure is a proposal. Antigravity may recommend a simpler structure, but it must explain any material deviation before implementing it.
+
+3. COMPONENT BOUNDARIES
+-----------------------
+A. Data layer
+- Downloads or streams public corpus data.
+- Records source, license, revision and filters.
+- Produces deterministic cleaned text.
+- Splits train/validation before tokenizer training where feasible.
+- Writes sharded data to persistent storage.
+
+B. Tokenizer layer
+- Trains a BPE tokenizer from scratch on training split only.
+- Saves vocabulary, merges and tokenizer metadata.
+- Provides encode/decode tests.
+- Handles special tokens consistently.
+
+C. Model layer
+- Decoder-only causal Transformer.
+- Token embedding + positional encoding.
+- Repeated causal self-attention and feed-forward blocks.
+- Layer normalization and residual connections.
+- Language-model output projection.
+- Causal masking prevents looking at future tokens.
+- Parameter count must be computed by code.
+
+D. Training layer
+- Loads batches from tokenized shards.
+- Computes next-token cross-entropy.
+- Performs gradient updates with AdamW.
+- Uses warmup and cosine schedule only after basic training is correct.
+- Clips gradients if configured.
+- Logs loss, learning rate, throughput, memory and step.
+- Saves resumable checkpoints.
+
+E. Evaluation layer
+- Evaluates held-out validation batches.
+- Calculates mean token-level cross-entropy.
+- Perplexity = exp(mean cross-entropy), only when using natural-log cross-entropy and reporting the tokenization basis.
+- Generates samples with controlled decoding.
+- Compares checkpoints using identical validation settings.
+
+F. Export layer
+- Converts trained PyTorch model to ONNX only after PyTorch inference is stable.
+- Tests output parity between PyTorch and ONNX.
+- Checks dynamic/static sequence shape assumptions.
+- Records model file size and numerical differences.
+- Tests ONNX Runtime Web before committing to browser deployment.
+
+G. Frontend
+- React + TypeScript + Vite + Tailwind CSS.
+- ONNX Runtime Web for inference.
+- WebGPU execution provider where supported; WASM fallback where supported and tested.
+- Tokenizer implementation must match training tokenizer exactly.
+- No remote LLM API calls.
+- Clear model-loading, generation and error states.
+
+4. DATA AND ARTIFACT FLOW
+-------------------------
+Raw public corpus is not committed to Git.
+Processed data is stored in cloud storage or an approved dataset repository.
+Tokenizer files are small artifacts and may be published.
+Training checkpoints are stored outside Git.
+Final inference artifact and model card are published to model repository.
+Static website code is published to Static Space.
+The website fetches public model assets at runtime.
+
+5. NETWORK AND CREDENTIALS
+--------------------------
+- Public dataset download should not require private credentials when possible.
+- If an access token is needed, use Colab Secrets or an environment variable.
+- Do not paste tokens into notebook source cells.
+- Do not commit tokens to Git.
+- Do not put secrets in frontend code. Browser code is public.
+- Public model files must contain no user-private content.
+- Ask user before changing repository visibility or publishing.
+
+6. FALLBACKS
+------------
+If Colab has no GPU:
+- Run CPU-only data/model smoke tests.
+- Do not start long training on CPU.
+- Save logs and wait for a GPU session.
+- Reduce pilot sequence length/batch size if GPU memory is insufficient.
+
+If browser ONNX export fails:
+- Keep the PyTorch training pipeline complete.
+- Isolate export failure and record exact unsupported operation.
+- Prototype a simpler inference graph or a fixed-context export.
+- Do not silently switch to a pretrained model or third-party API.
+- Ask user before introducing a backend service or paid hosting.
+
+If model download is too large or browser inference too slow:
+- Measure before optimizing.
+- Try safe quantization only after baseline parity tests.
+- Consider a smaller model/config.
+- Document limitations honestly.

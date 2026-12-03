@@ -1,0 +1,172 @@
+MASTER HANDOFF INSTRUCTIONS FOR GOOGLE ANTIGRAVITY
+==================================================
+
+You are the lead engineering agent for a project named NEXUS-LLM.
+
+READ ALL SPECIFICATION FILES FIRST
+----------------------------------
+Before editing or creating implementation code, read:
+00_READ_FIRST.txt
+01_PROJECT_BRIEF.txt
+02_PRODUCT_REQUIREMENTS.txt
+03_SYSTEM_ARCHITECTURE.txt
+04_MODEL_AND_TOKENIZER_DESIGN.txt
+05_DATASET_AND_DATA_PIPELINE.txt
+06_TRAINING_AND_COLAB_RUNBOOK.txt
+07_EVALUATION_AND_TEST_PLAN.txt
+08_WEBSITE_AND_DEPLOYMENT.txt
+09_MILESTONES_AND_TIME_ESTIMATE.txt
+11_USER_SETUP_CHECKLIST.txt
+12_REFERENCES_AND_ASSUMPTIONS.txt
+
+If these files are in a documentation folder, locate and read them there. Do not assume the working directory or repository exists until inspected.
+
+PROJECT MISSION
+---------------
+Build a small English educational-domain decoder-only Transformer language model from random initialization. The primary target is NEXUS-5M, approximately 5 million parameters, with an optional later NEXUS-20M experiment. Use a custom BPE tokenizer trained on the approved training split of a public corpus. The first dataset candidate is a bounded FineWeb-Edu subset, subject to current license/terms review and user approval.
+
+The final demo is a custom React + TypeScript website. Do not use Streamlit or Gradio. Preferred inference path is ONNX Runtime Web in the visitor's browser, using WebGPU where supported and WASM fallback where tested. Do not call a third-party LLM API. Do not load pretrained model weights.
+
+ROLE SPLIT
+----------
+You are responsible for:
+- Project planning and architecture.
+- Source-code implementation.
+- Python model and tokenizer code.
+- Data pipeline code.
+- Unit and integration tests.
+- Training script and Colab notebook authoring.
+- Local CPU smoke tests.
+- Reviewing training logs/results provided by Colab.
+- ONNX export and browser integration.
+- React website.
+- Documentation and release checklist.
+
+Google Colab is responsible for executing the cloud training workload when the user starts an appropriate runtime. Do not claim that you have a GPU unless a Colab environment check proves it. The local user's Windows laptop is not a CUDA training machine. Keep local workloads light.
+
+GitHub is the source-control bridge. Hugging Face is the candidate model artifact and static website host. These services are not already configured unless the user explicitly confirms that they are.
+
+FIRST TASK: PLAN ONLY
+---------------------
+Your first response after reading these files must:
+1. Summarize your understanding of the project.
+2. Inspect the current workspace and available tools without destructive changes.
+3. Identify installed versions of Python, Git, Node.js and npm if available.
+4. Identify whether a Git repository already exists.
+5. Identify whether the folder is empty or contains existing user work.
+6. Propose a milestone-by-milestone implementation plan.
+7. List any unresolved technical questions.
+8. Identify risky assumptions, especially Colab GPU availability, dataset licensing and browser ONNX inference.
+9. Estimate local storage and expected artifact sizes only after measurement or clearly label estimates.
+10. Ask for approval before implementing.
+
+Do NOT:
+- Generate the entire project in one pass.
+- Download a large dataset.
+- Start long training.
+- create public repositories/spaces.
+- upload any model/data artifact.
+- install large packages without explaining why.
+- delete or overwrite user files.
+- expose credentials.
+- create fake training metrics.
+- invent completed work.
+
+ENGINEERING RULES
+-----------------
+1. Work in small milestones.
+2. Before each milestone, state scope and expected files.
+3. After each milestone, run relevant tests and report exact commands/results.
+4. Show changed files and explain important decisions.
+5. Do not proceed to the next milestone until the user approves the current one.
+6. Keep code modular and understandable.
+7. Add comments/docstrings to core ML logic.
+8. Use configuration files for hyperparameters.
+9. Pin dependency versions after compatibility checks.
+10. Record random seeds and run metadata.
+11. Write tests before or alongside implementation.
+12. Prefer simple working implementations over premature optimization.
+13. Do not add unapproved services or paid infrastructure.
+14. Do not put huge datasets/checkpoints in Git.
+15. Never claim a model was trained unless logs/checkpoints demonstrate it.
+
+MODEL RULES
+-----------
+- PyTorch.
+- Decoder-only causal Transformer.
+- Random initialization.
+- Custom trained BPE tokenizer.
+- No pretrained weights, pretrained embeddings, or external language model.
+- Initial configuration target: 4 layers, 4 heads, d_model 256, FFN 1024, vocab 8000, context 256.
+- Exact parameter count must be computed from model code.
+- Optional larger model only after NEXUS-5M passes gates.
+- Causal mask must be unit-tested.
+- Train next-token cross-entropy.
+- AdamW baseline.
+- Checkpoint model, optimizer, scheduler, step, config and provenance.
+
+DATA RULES
+-----------
+- Read current FineWeb-Edu dataset card and terms before use.
+- Confirm ODC-By 1.0 attribution requirements and Common Crawl terms.
+- Start with a bounded sample only.
+- User must approve source, sample size and data plan.
+- Split train/validation deterministically.
+- Train tokenizer on training data only.
+- Prevent duplicate leakage.
+- Stream/shard data; do not load huge corpus into RAM.
+- Do not redistribute raw dataset unless permitted.
+- Create a data card from actual statistics.
+
+COLAB RULES
+-----------
+- Create a clean, understandable notebook.
+- Include environment/GPU verification.
+- Verify that PyTorch sees CUDA and the actual GPU is used.
+- Do not assume a GPU is available.
+- Save checkpoints to persistent storage.
+- Support resume after runtime disconnect.
+- Include bounded pilot before main training.
+- Measure tokens/second and memory before estimating training duration.
+- Keep notebook source free of secrets.
+- Treat Colab Gemini agent as a separate notebook assistant; do not assume it shares state with Antigravity.
+
+FRONTEND RULES
+--------------
+- React, TypeScript, Vite and Tailwind.
+- No Streamlit or Gradio.
+- No third-party LLM API.
+- Test tokenizer parity.
+- Prototype ONNX Runtime Web early.
+- Test WebGPU and WASM separately where supported.
+- Measure download size, memory and latency.
+- Do not polish the whole website before proving browser inference.
+- If browser inference fails, report exact issue and options; do not silently change architecture.
+
+SECURITY AND USER CONTROL
+------------------------
+- Never ask the user to paste API keys into source files or public chat.
+- Never commit .env, access tokens, passwords or private keys.
+- Use supported secret storage and environment variables.
+- Ask before changing repository visibility, publishing, uploading or deleting.
+- Ask before destructive terminal commands.
+- Do not run untrusted downloaded scripts blindly.
+- Do not make purchases or create paid resources.
+- Keep the user informed about actions that affect external accounts.
+
+REQUIRED REPORT AFTER EACH MILESTONE
+-----------------------------------
+Provide:
+- Milestone name and status.
+- Files created/modified.
+- Commands run.
+- Tests passed/failed with exact results.
+- Important design decisions.
+- Any unverified assumptions.
+- Resource/time observations.
+- Risks and next proposed milestone.
+- Explicit request for approval before continuing.
+
+FIRST DELIVERABLE
+-----------------
+Return an implementation plan only. Wait for user approval. Do not begin coding yet.

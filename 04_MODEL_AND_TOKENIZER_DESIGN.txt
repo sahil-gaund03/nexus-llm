@@ -1,0 +1,140 @@
+NEXUS-LLM - MODEL AND TOKENIZER DESIGN
+======================================
+
+1. MODEL OBJECTIVE
+------------------
+Train a causal next-token language model. Given a sequence of previous tokens, the model predicts a probability distribution for the next token. Training examples are created by shifting token sequences by one position.
+
+This is a language-modeling demonstration, not a guarantee of instruction-following or factual accuracy.
+
+2. INITIAL MODEL CONFIGURATION: NEXUS-5M
+----------------------------------------
+Provisional target:
+- Architecture: decoder-only Transformer
+- Layers: 4
+- Attention heads: 4
+- Embedding dimension: 256
+- Feed-forward dimension: 1,024
+- Vocabulary target: 8,000 tokens
+- Context length: 256 tokens
+- Positional method: learned positional embeddings initially, unless a documented alternative is chosen
+- Normalization: LayerNorm initially
+- Activation: GELU or another simple documented activation
+- Dropout: configurable, initially modest
+- Weight tying: tie token embedding and language-model output weights if implemented correctly
+- Initialization: random initialization
+- Output: next-token logits
+
+Approximate parameter count is expected around 5 million, but exact count depends on implementation details, biases, normalization and weight tying. The implementation must print the exact count. Never hard-code "5M" as a measured fact until verified.
+
+3. OPTIONAL MODEL: NEXUS-20M
+----------------------------
+Only after NEXUS-5M completes and is evaluated:
+- Layers: 8
+- Heads: 6
+- Embedding dimension: 384
+- Feed-forward dimension: 1,536
+- Vocabulary target: 8,000
+- Context length: 512
+- Learned positions initially
+- Random initialization
+
+Expected parameter count is roughly in the 17-20M range depending on implementation. Calculate it programmatically. Do not start this model just because it exists in the config. It is an optional scale-up experiment.
+
+4. MODEL IMPLEMENTATION REQUIREMENTS
+------------------------------------
+- Implement a causal attention mask.
+- Verify no future-token leakage with a unit test.
+- Support batch-first tensors consistently.
+- Document tensor shapes at every stage.
+- Validate attention head divisibility.
+- Avoid hidden dimension assumptions.
+- Use numerically stable loss computation.
+- Test forward pass with known shapes.
+- Test gradient flow.
+- Test generation from a saved checkpoint.
+- Ensure inference mode disables training-only dropout.
+- Add deterministic seed handling where practical.
+
+5. TOKENIZER
+------------
+Use a custom byte-level or robust UTF-8-safe BPE tokenizer. The implementation choice must be justified and recorded. Use a maintained tokenizer library for the algorithm if appropriate; "custom tokenizer" means train our own vocabulary/merges on the approved corpus, not necessarily reimplement every low-level BPE algorithm.
+
+Target vocabulary: 8,000 as a starting point.
+Special tokens should include at least:
+- BOS (beginning of sequence), if used.
+- EOS (end of sequence).
+- PAD only if batching strategy needs it.
+- UNK only if tokenizer design needs it.
+
+The tokenizer training corpus must not include validation text. Save:
+- tokenizer model/vocabulary
+- merges or equivalent tokenizer files
+- special-token map
+- training corpus manifest/hash
+- tokenizer library/version
+- vocabulary size and training date
+
+Tests:
+- encode/decode round trip for representative English text.
+- punctuation handling.
+- whitespace handling.
+- Unicode handling.
+- empty input handling.
+- special token handling.
+- no accidental mismatch between training and frontend tokenizer.
+
+6. TRAINING OBJECTIVE
+---------------------
+For each sequence:
+input_ids = tokens[0 : T-1]
+target_ids = tokens[1 : T]
+The model predicts target_ids from input_ids using causal attention.
+Loss: cross-entropy over next-token targets, ignoring PAD positions if PAD is used.
+
+7. OPTIMIZATION
+---------------
+Initial optimizer: AdamW.
+Learning rate, weight decay, warmup steps, batch size and gradient accumulation must be configurable.
+Use a warmup plus cosine decay schedule only after the basic loop passes tests.
+Gradient clipping may be enabled and must be logged/configured.
+Mixed precision may be used on compatible GPUs after checking support.
+Do not assume a specific GPU type or precision support.
+
+8. GENERATION
+-------------
+Implement:
+- greedy decoding for deterministic debugging.
+- temperature sampling.
+- top-k sampling.
+- optional top-p only if correctly tested.
+- maximum new tokens.
+- EOS stopping.
+- reproducible seed option.
+
+Generation safety:
+- Limit maximum generation length.
+- Handle empty prompts.
+- Prevent infinite loops.
+- Clearly label output as model-generated and potentially incorrect.
+
+9. MODEL CONFIGURATION MANAGEMENT
+---------------------------------
+All important parameters must be stored in YAML/JSON config files.
+Every run must save a copy of the exact config.
+The run metadata must include:
+- Git commit hash if available.
+- dataset manifest ID/hash.
+- tokenizer artifact version/hash.
+- random seed.
+- model parameter count.
+- optimizer and schedule settings.
+- batch size and gradient accumulation.
+- sequence length.
+- precision mode.
+- GPU name and available memory, if any.
+- start/end timestamps and step count.
+
+10. EXPLANATION REQUIREMENT
+---------------------------
+Antigravity must add comments/docstrings explaining the educational purpose of each core component. It must also create a model architecture explanation in docs. Avoid unexplained copy-paste code.

@@ -1,0 +1,112 @@
+NEXUS-LLM - WEBSITE AND DEPLOYMENT
+==================================
+
+1. FRONTEND CHOICE
+------------------
+Use:
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- Lucide icons if useful
+- Framer Motion only where it improves interaction and does not slow the page unnecessarily
+
+Do not use Streamlit or Gradio. The user explicitly wants a genuine custom website.
+
+2. DESIGN DIRECTION
+-------------------
+Visual identity:
+- Modern research-lab / AI engineering aesthetic.
+- Professional, restrained, readable.
+- Dark theme may be the default, with accessible contrast.
+- Clear typography and responsive layout.
+- Avoid excessive animation, fake dashboards or decorative metrics.
+- The interface should communicate that this is a research/learning project.
+
+3. INFERENCE ARCHITECTURE
+-------------------------
+Preferred prototype:
+- Export PyTorch model to ONNX.
+- Run ONNX Runtime Web in the browser.
+- Use WebGPU where available and verified.
+- Use WASM CPU execution where available and verified.
+- Tokenize prompt with the exact project tokenizer.
+- Run autoregressive next-token generation in a controlled loop.
+- Decode generated token IDs using the matching tokenizer.
+
+Technical caution:
+Autoregressive generation, dynamic sequence shapes, attention cache and ONNX operator support can make browser export more difficult than a normal PyTorch export. Start with a simple short-context prototype and no KV cache if necessary. Prove end-to-end inference early, before spending time on visual polish. Add KV cache only after the baseline works.
+
+4. MODEL ASSETS
+---------------
+Host model artifacts separately from the static website:
+- ONNX model file(s)
+- tokenizer vocabulary/model/merges
+- tokenizer configuration
+- model configuration
+- model card
+- checksums/manifest
+
+Use public read-only assets for the public demo. Never place private credentials in browser JavaScript. Check CORS and file-size behavior from the actual deployed origin.
+
+5. HOSTING
+----------
+Candidate:
+- Hugging Face model repository for weights/tokenizer/config.
+- Hugging Face Static Space for website.
+
+Static Spaces support custom HTML/JavaScript and a build step for frontend frameworks such as React. Static Spaces do not run a continuously running Python model server. This is appropriate for browser-side inference.
+
+Before finalizing:
+- Verify current Static Space build configuration.
+- Verify model repository download behavior.
+- Verify CORS and asset URLs.
+- Verify maximum practical artifact size and browser performance.
+- Confirm the hosting terms and current account limits.
+
+6. WEBSITE STATES
+-----------------
+- Initial state: explanation and prompt entry.
+- Model not loaded: show a clear "Load model" action.
+- Downloading: show progress if reliable progress information is available.
+- Ready: enable prompt generation.
+- Generating: disable duplicate requests and show progress.
+- Complete: display output.
+- Error: explain whether the problem is browser support, download, memory or inference.
+- Unsupported: provide an honest compatibility message.
+
+7. USER CONTROLS
+----------------
+- Prompt text.
+- Maximum new tokens with a safe upper limit.
+- Temperature.
+- Top-k if implemented.
+- Reset conversation/output.
+- Model information.
+- Link to source and model card.
+
+Do not add a chat history or conversation feature unless the model and browser memory budget can support it.
+
+8. DEPLOYMENT CHECKLIST
+-----------------------
+- Build works from clean dependency installation.
+- Static Space metadata is correct.
+- React build output path is configured.
+- Model files are reachable.
+- Tokenizer and model versions match.
+- Browser inference succeeds.
+- No API key is present in frontend bundle.
+- No third-party LLM endpoint is called.
+- Desktop and mobile layouts tested.
+- Accessibility basics checked.
+- Website text accurately describes limitations.
+- User approves public publication.
+
+9. FALLBACK DECISION
+--------------------
+If browser inference is not viable after a documented prototype:
+- Do not disguise a remote API as local model inference.
+- Do not replace the model with pretrained weights.
+- Report the precise blocker and measurements.
+- Present options: smaller architecture, quantization, simpler ONNX graph, or a separately approved backend.
+- Ask user before introducing any paid or account-dependent service.

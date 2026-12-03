@@ -1,0 +1,117 @@
+NEXUS-LLM - DATASET AND DATA PIPELINE
+=====================================
+
+1. DATA STRATEGY
+----------------
+Chosen direction: English educational and explanatory text.
+
+Primary candidate: FineWeb-Edu, using a carefully bounded subset rather than attempting to download or process the entire corpus.
+
+Dataset reference:
+https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu
+
+The dataset card identifies the license as Open Data Commons Attribution (ODC-By) v1.0 and notes that use is also subject to Common Crawl terms. The agent must read the current dataset card and relevant terms before use. Do not assume that "publicly accessible" means unrestricted.
+
+2. DATASET SELECTION GATE
+-------------------------
+Before downloading:
+- Read the dataset card and current license.
+- Confirm the selected configuration/split.
+- Inspect schema and sample records.
+- Identify the text field.
+- Understand source attribution requirements.
+- Check for personal data or unsafe/unwanted content.
+- Record limitations and known biases.
+- Estimate storage and processing needs.
+- Ask user to approve the final dataset manifest and sample size.
+
+Do not use the full FineWeb-Edu corpus. It is enormous and inappropriate for a first student-scale experiment.
+
+3. PILOT DATASET PLAN
+--------------------
+Use a small pilot subset first. The exact number of documents/tokens is a measured decision, not a promise.
+
+Suggested staged data sizes:
+A. Pipeline smoke test: a few thousand short documents or a tiny token shard.
+B. Training pilot: roughly 1-5 million tokens, subject to storage/GPU speed.
+C. Main experiment: choose token budget after measuring pilot throughput, validation behavior and available compute.
+D. Scale-up: only if training quality and resources justify it.
+
+These are planning ranges. The agent must measure actual token counts, runtime and storage before recommending the main scale.
+
+4. DATA CLEANING
+----------------
+Implement deterministic, documented cleaning:
+- Remove empty/near-empty records.
+- Normalize line endings and whitespace.
+- Remove clearly malformed records.
+- Apply a reasonable minimum/maximum text length.
+- Deduplicate exact duplicates.
+- Consider near-duplicate detection only if affordable and tested.
+- Avoid aggressive filtering that destroys legitimate dialects or educational diversity.
+- Keep source identifiers needed for attribution where permitted.
+- Never silently rewrite content in ways that alter meaning.
+- Avoid storing personal information unnecessarily.
+
+Do not assume every record is accurate, safe or unbiased merely because the corpus is educationally filtered.
+
+5. TRAIN / VALIDATION SPLIT
+---------------------------
+- Split documents before tokenizer training where feasible.
+- Use deterministic seed.
+- Keep validation documents separate.
+- Ensure exact duplicates do not cross train/validation.
+- Record split sizes and token counts.
+- Do not tune repeatedly against the validation set in a way that turns it into training data.
+- Do not report training loss as validation performance.
+
+6. TOKENIZATION AND SHARDING
+----------------------------
+- Train tokenizer on training text only.
+- Tokenize documents with clear document boundaries.
+- Use EOS or separator tokens between documents if designed.
+- Store token IDs in manageable binary shards.
+- Store shard metadata: source manifest, tokenizer hash, token count, format, dtype and split.
+- Validate that token IDs are within vocabulary range.
+- Use memory mapping or streaming where practical.
+- Do not load the full dataset into RAM.
+
+7. DATA QUALITY REPORT
+----------------------
+Produce DATA_CARD.md or DATA_CARD.txt containing:
+- Dataset name and URL.
+- Dataset version/revision and date accessed.
+- License and attribution.
+- Terms of use.
+- Fields used.
+- Language and domain.
+- Raw sample size.
+- Cleaned document count.
+- Train/validation document count.
+- Train/validation token count.
+- Cleaning and deduplication steps.
+- Known limitations, biases and quality concerns.
+- Storage format.
+- Reproduction command.
+
+8. ATTRIBUTION AND REDISTRIBUTION
+---------------------------------
+- Include attribution required by the dataset license.
+- Do not redistribute raw dataset files unless the terms clearly allow it.
+- Prefer publishing code, manifests and derived model artifacts with accurate attribution.
+- Ask for review before publishing artifacts if terms are uncertain.
+- Keep a record of data provenance.
+- Do not claim the model is trained only on "educational content" unless the actual selected records support that description.
+
+9. DATA PIPELINE ACCEPTANCE TESTS
+---------------------------------
+- Repeated runs with same input and seed produce same manifest/split where intended.
+- Empty documents are handled.
+- Duplicate detection is tested.
+- Train/validation leakage checks pass.
+- Tokenizer can encode every processed sample without crash.
+- Token IDs are in range.
+- Shards can be read in sequence.
+- Token counts match metadata.
+- Pipeline can process a bounded sample without exhausting RAM.
+- Dataset report is generated from actual run statistics.

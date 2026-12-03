@@ -1,0 +1,16 @@
+# NEXUS-5M primary model configuration (provisional until exact param count is verified in M3)
+name: "nexus-5m"
+status: "provisional"
+vocab_size: 8000
+context_length: 256
+n_layers: 4
+n_heads: 4
+d_model: 256
+d_ff: 1024
+dropout: 0.1
+activation: "gelu"
+norm_type: "layernorm"
+positional_encoding: "learned"
+bias: true
+weight_tying: true
+init_std: 0.02

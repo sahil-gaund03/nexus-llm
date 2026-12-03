@@ -1,0 +1,126 @@
+NEXUS-LLM - PRODUCT REQUIREMENTS
+===============================
+
+1. USERS AND USE CASE
+---------------------
+Primary audience:
+- College students, educators and technical reviewers interested in how a small LLM is built.
+- Visitors to the project portfolio website.
+
+Primary demo flow:
+1. Visitor opens NEXUS-LLM website.
+2. Website explains that this is a small model trained from random initialization.
+3. Visitor sees model details, training facts and limitations.
+4. Visitor enters a short educational prompt.
+5. The website runs inference using NEXUS model files.
+6. Visitor sees generated output, model status and generation settings.
+
+The model may produce incomplete, repetitive, irrelevant or incorrect text. The UI must not imply that output is verified.
+
+2. FUNCTIONAL REQUIREMENTS
+--------------------------
+FR-01: Project must contain a documented PyTorch decoder-only Transformer.
+FR-02: Model weights must be randomly initialized before training.
+FR-03: No pretrained language-model checkpoint may be loaded.
+FR-04: A custom BPE tokenizer must be trained for this project.
+FR-05: Dataset acquisition must use public sources whose terms and license are reviewed.
+FR-06: Dataset pipeline must clean, deduplicate and split data without leakage.
+FR-07: Training must support CPU smoke tests and CUDA when Colab provides a GPU.
+FR-08: Training must support checkpoint save and resume.
+FR-09: Training must record configuration, dataset version, seed, losses and runtime metadata.
+FR-10: Evaluation must calculate validation loss and perplexity where mathematically valid.
+FR-11: Generation must support max-new-token limit, temperature and top-k or top-p sampling.
+FR-12: Generation must stop safely at an end-of-sequence token when available.
+FR-13: Model export must have a reproducible script and parity tests.
+FR-14: Website must be custom React UI; do not use Streamlit or Gradio.
+FR-15: Website must run without calling an external commercial LLM API.
+FR-16: Website must show a clear loading/download state and inference errors.
+FR-17: Website must show model name, parameter count (measured), training status, dataset citation and limitations.
+FR-18: Website must work on a modern desktop browser and degrade gracefully on unsupported devices.
+FR-19: All metrics displayed on the website must come from a committed or published experiment report.
+FR-20: Project must include setup, training, evaluation and deployment instructions.
+
+3. NON-FUNCTIONAL REQUIREMENTS
+------------------------------
+Performance:
+- Keep model small enough to test on modest cloud GPU resources.
+- Do not assume browser WebGPU support.
+- Measure browser memory and generation latency on representative devices.
+- Use short context initially.
+- Do not download model files until the visitor chooses to start the demo, unless the browser cache already has them.
+
+Reliability:
+- Training can resume after a runtime disconnect.
+- Dataset processing can resume or restart safely.
+- Training writes periodic checkpoints.
+- Export and website loading errors are visible and actionable.
+
+Maintainability:
+- Typed configuration.
+- Small modules with clear responsibilities.
+- Unit tests for core math and data transformations.
+- Reproducible environment requirements.
+- No hard-coded secrets.
+
+Accessibility and UI:
+- Keyboard-accessible controls.
+- Clear labels and readable contrast.
+- Responsive layout.
+- Do not represent model output as professional educational advice.
+
+4. WEBSITE PAGES / SECTIONS
+---------------------------
+A. Home / Hero
+- NEXUS-LLM identity.
+- Short description: small educational language model trained from scratch.
+- Primary CTA: Try the model.
+- Secondary CTA: Explore architecture.
+
+B. Live Demo
+- Prompt input.
+- Generate button.
+- Clear model-loading status.
+- Output area.
+- Controls: maximum new tokens, temperature, top-k/top-p only if implemented and tested.
+- Reset / clear.
+- Error and unsupported-browser messaging.
+- Model download size and device compatibility notes when known.
+
+C. Model Overview
+- Parameter count measured from actual implementation.
+- Layer count, head count, embedding size, vocabulary size and context length.
+- Training-from-scratch statement.
+- Architecture diagram or simple explanation.
+
+D. Training Journey
+- Dataset name and license.
+- Tokenizer details.
+- Training configuration.
+- Training date and run identifier.
+- Training/validation loss plot from actual logs.
+- Compute hardware actually used.
+- Known limitations.
+
+E. Evaluation
+- Validation loss and perplexity, if calculated correctly.
+- Qualitative examples labelled as samples, not proof of intelligence.
+- Known failure modes.
+- Do not claim benchmark superiority.
+
+F. About / Reproducibility
+- GitHub source link.
+- Model repository link.
+- Setup instructions.
+- Citation and license notes.
+- Contact/feedback mechanism only if the user chooses to provide one.
+
+5. ACCEPTANCE CRITERIA
+----------------------
+- Website build succeeds from a clean install.
+- Main pages render without console errors.
+- Demo loads the intended NEXUS model artifact, not a remote third-party LLM.
+- A fixed prompt produces a valid output without crashing.
+- Model-loading and inference errors are handled.
+- Website accurately displays measured model configuration and dataset details.
+- Mobile and desktop layouts are checked.
+- Browser inference is tested in at least one WebGPU-capable environment and one CPU/WASM fallback environment if supported.

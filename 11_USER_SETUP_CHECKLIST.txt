@@ -1,0 +1,67 @@
+NEXUS-LLM - USER SETUP CHECKLIST
+===============================
+
+This is the user's preparation checklist. Complete one item at a time. Do not share passwords or access tokens in chat.
+
+A. LOCAL PROJECT
+----------------
+[ ] Create a folder named NEXUS-LLM on the Windows laptop.
+[ ] Open Antigravity.
+[ ] Open the NEXUS-LLM folder as the workspace.
+[ ] Extract this documentation pack into the folder, or place the docs in a docs/ folder.
+[ ] Ask Antigravity to read 10_ANTIGRAVITY_MASTER_INSTRUCTIONS.txt and all referenced specification files.
+[ ] Review the plan-only response before allowing implementation.
+
+B. BASIC SOFTWARE
+-----------------
+[ ] Check Python version.
+[ ] Check Git version.
+[ ] Check Node.js and npm versions.
+[ ] Do not install CUDA locally; the laptop's integrated graphics is not a CUDA GPU.
+[ ] Let Antigravity recommend compatible dependency versions after environment inspection.
+
+C. GITHUB
+---------
+[ ] Create a repository named nexus-llm if one does not already exist.
+[ ] Consider keeping it private during development.
+[ ] Do not upload this ZIP or source publicly until ready.
+[ ] Never commit .env or access tokens.
+[ ] Push only reviewed source code and small documentation/config files.
+
+D. GOOGLE COLAB
+---------------
+[ ] Sign in to Colab.
+[ ] Create/open the NEXUS-LLM notebook after Antigravity prepares it.
+[ ] Select a GPU runtime only if one is offered and needed.
+[ ] Run environment-check cells first.
+[ ] Confirm CUDA availability and GPU model in output.
+[ ] Confirm persistent storage write access before training.
+[ ] Do not assume a free GPU is always available.
+[ ] Do not start main training before pilot approval.
+
+E. DATASET
+----------
+[ ] Review current FineWeb-Edu dataset card.
+[ ] Review license and Common Crawl terms.
+[ ] Approve the bounded pilot subset.
+[ ] Review generated data card before main training.
+[ ] Do not upload raw corpus files publicly without checking terms.
+
+F. HUGGING FACE
+---------------
+[ ] Create/sign in to Hugging Face only when deployment is near.
+[ ] Create model repository only after user approves publication.
+[ ] Create Static Space only after browser demo is ready.
+[ ] Store access token in secure supported secret storage, not code.
+[ ] Keep model files and website files separated.
+[ ] Review model card, data card and license before public release.
+
+G. WORKING RULES
+----------------
+[ ] One milestone at a time.
+[ ] Review Antigravity diffs.
+[ ] Run tests after each milestone.
+[ ] Keep training logs and checkpoints.
+[ ] Do not claim results without evidence.
+[ ] Ask before public uploads or destructive actions.
+[ ] Keep a project journal of decisions and experiment IDs.

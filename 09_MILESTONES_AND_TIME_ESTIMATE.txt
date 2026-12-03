@@ -1,0 +1,141 @@
+NEXUS-LLM - IMPLEMENTATION ROADMAP AND TIME ESTIMATE
+====================================================
+
+1. IMPORTANT TIME NOTE
+----------------------
+No one can accurately promise a finish date before the dataset, Colab hardware, browser export and training throughput have been measured. Free cloud resources are variable. The estimates below are planning ranges for a student working part-time with Antigravity assistance, not guarantees.
+
+2. ESTIMATED SCHEDULE
+---------------------
+MILESTONE 0 - Planning and environment
+Estimated: 1-2 days
+- Read and approve specification.
+- Create local project folder.
+- Create GitHub repository.
+- Verify Python, Git, Node.js and Antigravity.
+- Create Colab notebook shell.
+Exit: environment report and approved plan.
+
+MILESTONE 1 - Repository and tooling
+Estimated: 1-3 days
+- Project skeleton.
+- Python environment and pinned dependencies.
+- Linting, formatting and test setup.
+- CI workflow if practical.
+Exit: clean setup and tests run.
+
+MILESTONE 2 - Dataset pipeline and tokenizer
+Estimated: 3-6 days
+- Verify FineWeb-Edu terms and schema.
+- Small data sample.
+- Cleaning, deduplication, splitting, sharding.
+- Train BPE tokenizer.
+Exit: data card, tokenizer artifact and pipeline tests.
+
+MILESTONE 3 - Transformer implementation
+Estimated: 3-6 days
+- Implement decoder-only model.
+- Causal mask and tensor shape tests.
+- Parameter count.
+- Forward/backward smoke test.
+Exit: model tests pass.
+
+MILESTONE 4 - Colab integration and pilot
+Estimated: 2-5 days
+- Colab environment setup.
+- GPU check.
+- Tiny training.
+- Checkpoint save/resume.
+- Pilot throughput and memory report.
+Exit: reproducible pilot.
+
+MILESTONE 5 - Main NEXUS-5M training
+Estimated: 2-10+ days elapsed, depending on GPU availability, session limits, data size, interruptions and number of experiments.
+- Approve token budget based on pilot.
+- Train in resumable sessions.
+- Evaluate checkpoints.
+- Select final checkpoint.
+Exit: run report, validation metrics and sample generations.
+
+MILESTONE 6 - Export and browser inference prototype
+Estimated: 3-8 days
+- ONNX export.
+- PyTorch/ONNX parity.
+- ONNX Runtime Web proof of concept.
+- Browser tokenizer integration.
+- Measure memory, latency and download size.
+Exit: browser generates text using NEXUS weights.
+
+MILESTONE 7 - Website and deployment
+Estimated: 3-7 days
+- React interface.
+- Model information and training report.
+- Responsive design and error states.
+- Hugging Face Static Space deployment.
+Exit: working public demo.
+
+MILESTONE 8 - Final review and documentation
+Estimated: 2-4 days
+- Reproducibility review.
+- License/attribution review.
+- Model card and data card.
+- Final screenshots and project README.
+- Public release approval.
+Exit: release-ready project.
+
+3. OVERALL ESTIMATE
+-------------------
+Functional MVP:
+Approximately 3-5 weeks of part-time work if the browser inference path and Colab access cooperate.
+
+Polished college showcase:
+Approximately 5-8 weeks of part-time work.
+
+If there are Colab interruptions, ONNX export issues, dataset changes or repeated training experiments, it may take longer. A 20M-parameter follow-up experiment is outside the MVP estimate and may add additional time.
+
+4. DAILY WORKLOAD EXAMPLE
+-------------------------
+At around 1-2 focused hours per day:
+- 4-5 days per week.
+- One milestone at a time.
+- Review agent changes before merging.
+- Keep a short experiment journal.
+- Do not leave long cloud sessions running unattended.
+- Save checkpoints and stop when work is complete.
+
+5. WHAT CAN BE PARALLELIZED
+---------------------------
+Antigravity can build documentation, tests, data code and frontend scaffolding while Colab is not training. However, model training results must be measured before finalizing model claims or frontend metrics.
+
+6. RISKS THAT CAN CHANGE THE SCHEDULE
+-------------------------------------
+- Colab GPU unavailable or quota exhausted.
+- GPU memory insufficient for selected batch/context.
+- Dataset download or processing takes longer than expected.
+- Data license or terms require a different source.
+- Tokenizer/model mismatch.
+- Training loss fails to improve.
+- Checkpoint corruption or runtime disconnection.
+- ONNX export does not support chosen operations.
+- Browser RAM or performance is insufficient.
+- Static hosting/CORS/large-file delivery issues.
+
+7. SCOPE CONTROL
+----------------
+MVP priority:
+1. NEXUS-5M.
+2. Small approved educational corpus subset.
+3. Reliable training and evaluation.
+4. Working browser inference.
+5. Honest website and documentation.
+
+Defer:
+- NEXUS-20M.
+- KV-cache optimization.
+- advanced quantization.
+- multiple languages.
+- retrieval-augmented generation.
+- fine-tuning/instruction tuning.
+- user accounts, saved conversations and backend services.
+
+Do not add features until MVP release gates pass.

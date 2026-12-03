@@ -1,0 +1,91 @@
+NEXUS-LLM
+COMPLETE PROJECT DOCUMENTATION PACK
+Version: 1.0
+Prepared: 03 December 2026
+Project status: Planning specification - implementation has NOT started
+
+============================================================
+READ THIS FIRST
+============================================================
+
+This ZIP contains the project specification and the instructions that will be handed to Google Antigravity. It is a plan, not a claim that a repository, model, dataset, notebook, or website already exists.
+
+PROJECT DECISION
+----------------
+Build NEXUS-LLM as a small, educational-domain, decoder-only Transformer language model trained from random initialization. It must not load pretrained model weights. It will learn from a carefully selected public educational text corpus, with a custom tokenizer trained for this project.
+
+The project will have:
+1. A reproducible PyTorch training codebase.
+2. A public-data ingestion and cleaning pipeline.
+3. A custom BPE tokenizer.
+4. A decoder-only Transformer implemented and explained by us.
+5. Cloud training through Google Colab GPU sessions when available.
+6. Checkpointing, resume support, evaluation and generation.
+7. A real custom React website (NOT Streamlit or Gradio).
+8. A browser-inference prototype using ONNX Runtime Web, with WebGPU where supported and a CPU/WASM fallback where practical.
+9. Public project documentation, experiment records and a responsible demo.
+
+CORE TOOL RESPONSIBILITIES
+--------------------------
+ANTIGRAVITY:
+- Main engineering environment and coding agent.
+- Creates and edits project files.
+- Implements model, tokenizer, data pipeline, tests, evaluation, export and frontend.
+- Runs local CPU smoke tests and frontend checks.
+- Prepares and maintains the Colab notebook.
+- Reviews training logs and artifacts supplied by Colab.
+- Does not assume the local laptop has a CUDA GPU.
+- Does not claim a Colab GPU is connected unless the notebook confirms it.
+
+GOOGLE COLAB:
+- Remote notebook runtime and optional GPU compute.
+- Runs data preparation experiments, tokenizer training, model training and evaluation.
+- Saves checkpoints to persistent storage, preferably Google Drive.
+- May run only when the user starts a runtime and suitable hardware is available.
+- Free GPU availability, GPU model, memory, quota and session lifetime are variable.
+
+GITHUB:
+- Version-controlled source-code bridge between Antigravity and Colab.
+- Use a private repository during development if desired.
+- Never commit API keys, access tokens, passwords, private data, or .env files.
+
+HUGGING FACE:
+- Hosts the final model artifacts in a model repository.
+- Hosts the custom frontend as a Static Space if the static deployment route works.
+- Static Spaces can serve HTML/JS assets without a continuously running Python backend.
+- Keep model files and website code logically separate.
+
+IMPORTANT REALITY CHECK
+-----------------------
+A small model trained from scratch is an educational engineering achievement, not a competitor to a modern general-purpose LLM. Its quality depends on model size, token count, corpus quality, training compute and evaluation. The website must honestly describe the model as a small educational text-generation experiment.
+
+The initial model target is approximately 5 million parameters (NEXUS-5M). A larger approximately 17-20 million parameter experiment (NEXUS-20M) is optional and must only be attempted after the first model is stable and measured. These are targets, not guarantees.
+
+Do not begin implementation until the user has reviewed and approved the plan. Antigravity must first inspect the environment and produce a plan. It must not create the entire application in one unreviewed operation.
+
+FILES IN THIS PACK
+------------------
+01_PROJECT_BRIEF.txt
+02_PRODUCT_REQUIREMENTS.txt
+03_SYSTEM_ARCHITECTURE.txt
+04_MODEL_AND_TOKENIZER_DESIGN.txt
+05_DATASET_AND_DATA_PIPELINE.txt
+06_TRAINING_AND_COLAB_RUNBOOK.txt
+07_EVALUATION_AND_TEST_PLAN.txt
+08_WEBSITE_AND_DEPLOYMENT.txt
+09_MILESTONES_AND_TIME_ESTIMATE.txt
+10_ANTIGRAVITY_MASTER_INSTRUCTIONS.txt
+11_USER_SETUP_CHECKLIST.txt
+12_REFERENCES_AND_ASSUMPTIONS.txt
+
+HOW TO USE
+----------
+1. Extract this ZIP into a folder.
+2. Open the NEXUS-LLM project folder in Antigravity.
+3. Give Antigravity the contents of 10_ANTIGRAVITY_MASTER_INSTRUCTIONS.txt.
+4. Tell it to read every numbered specification file before planning.
+5. Ask it to produce an implementation plan only.
+6. Review and approve the plan before implementation.
+7. Work one milestone at a time and inspect changes/tests after each milestone.
+
+Do not paste access tokens into the agent chat. Use supported secret storage and follow the secret-handling instructions in this pack.
