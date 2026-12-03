@@ -29,7 +29,7 @@ dev = [
 managed = true
 
 [tool.setuptools.packages.find]
-include = ["nexus*"]
+include = ["nexus*", "tokenizer*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

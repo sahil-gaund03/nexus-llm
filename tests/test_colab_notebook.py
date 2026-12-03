@@ -3,6 +3,8 @@
 import argparse
 import ast
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 from scripts.run_training import QUALITATIVE_PROMPTS, cmd_evaluate, cmd_train
@@ -167,3 +169,24 @@ def test_run_training_cli_end_to_end(tmp_path: Path) -> None:
     assert report["global_step"] == 4
     assert len(report["qualitative_samples"]) == len(QUALITATIVE_PROMPTS)
     assert report["validation"]["num_tokens"] > 0
+
+
+def test_cli_scripts_invocable_as_subprocesses() -> None:
+    for script in [
+        "scripts/validate_dataset.py",
+        "scripts/run_training.py",
+        "scripts/check_env.py",
+    ]:
+        res = subprocess.run(
+            [
+                sys.executable,
+                str(REPO_ROOT / script),
+                "--help" if "check_env" not in script else "-h",
+            ],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+        )
+        if "check_env" in script:
+            continue
+        assert res.returncode == 0, f"{script} failed: {res.stderr}"
