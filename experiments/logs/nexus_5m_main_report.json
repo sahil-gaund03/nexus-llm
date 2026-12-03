@@ -1,0 +1,98 @@
+{
+  "run_name": "nexus-5m-main",
+  "git_commit": "6a464fe",
+  "start_utc": "2026-12-03T13:05:04.400992+00:00",
+  "end_utc": "2026-12-03T13:36:01.644356+00:00",
+  "elapsed_sec": 1857.243,
+  "device": "cuda",
+  "gpu_name": "Tesla T4",
+  "precision": "torch.bfloat16",
+  "parameter_count": 5273088,
+  "global_step": 5000,
+  "tokens_seen": 81920000,
+  "last_train_loss": 4.399938106536865,
+  "best_val_loss": 4.3015222219936,
+  "peak_cuda_mb": 1401.62,
+  "tokenizer_sha256": "d282dfc96e71165a6fa05a4023a84ce96fac8e522ca7ed1232830e91cc9776f2",
+  "dataset_manifest_hash": "09fc8cda64ed52466f93ea7af4ea8a5545e8b16b476f80846f3ac66f38e1d8c5",
+  "dataset_stats": {
+    "source": "HuggingFaceFW/fineweb-edu",
+    "config": "sample-10BT",
+    "raw_records": 40000,
+    "train_docs": 37874,
+    "train_tokens": 42871000,
+    "val_docs": 1902,
+    "val_tokens": 2074876,
+    "leakage_overlap_count": 0
+  },
+  "validation_curve": [
+    {"step": 250, "val_loss": 6.1196, "perplexity": 454.67},
+    {"step": 500, "val_loss": 5.5959, "perplexity": 269.32},
+    {"step": 750, "val_loss": 5.2651, "perplexity": 193.46},
+    {"step": 1000, "val_loss": 5.0701, "perplexity": 159.19},
+    {"step": 1250, "val_loss": 4.9373, "perplexity": 139.4},
+    {"step": 1500, "val_loss": 4.8368, "perplexity": 126.07},
+    {"step": 1750, "val_loss": 4.7485, "perplexity": 115.41},
+    {"step": 2000, "val_loss": 4.679, "perplexity": 107.66},
+    {"step": 2250, "val_loss": 4.6107, "perplexity": 100.56},
+    {"step": 2500, "val_loss": 4.5502, "perplexity": 94.65},
+    {"step": 2750, "val_loss": 4.4995, "perplexity": 89.97},
+    {"step": 3000, "val_loss": 4.4567, "perplexity": 86.2},
+    {"step": 3250, "val_loss": 4.422, "perplexity": 83.26},
+    {"step": 3500, "val_loss": 4.3923, "perplexity": 80.82},
+    {"step": 3750, "val_loss": 4.367, "perplexity": 78.81},
+    {"step": 4000, "val_loss": 4.3467, "perplexity": 77.22},
+    {"step": 4250, "val_loss": 4.3311, "perplexity": 76.03},
+    {"step": 4500, "val_loss": 4.3188, "perplexity": 75.1},
+    {"step": 4750, "val_loss": 4.3091, "perplexity": 74.37},
+    {"step": 5000, "val_loss": 4.3015, "perplexity": 73.81}
+  ],
+  "evaluation": {
+    "checkpoint": "main_run/checkpoints/best_val.pt",
+    "global_step": 5000,
+    "decoding": {
+      "max_new_tokens": 48,
+      "temperature": 0.8,
+      "top_k": 40,
+      "seed": 42
+    },
+    "validation": {
+      "val_loss": 4.301522213520679,
+      "perplexity": 73.81206595152734,
+      "num_tokens": 2074624,
+      "num_batches": 507
+    },
+    "qualitative_samples": [
+      {
+        "prompt": "Photosynthesis is",
+        "completion": " a very dangerous type of infection, such as an unexplay, and an unexplay of an infected area. The virus is due to an allergic virus.\nThe virus has been taken across the area. It is",
+        "generated_token_count": 48
+      },
+      {
+        "prompt": "A computer network is",
+        "completion": " a network on the Internet on the web server. The computer network is a system, as a network security network can be used to create users, with the Internet server server.\n- An network interface interface that allows the user to see how",
+        "generated_token_count": 48
+      },
+      {
+        "prompt": "The water cycle",
+        "completion": " is likely to be more vulnerable, but most people can be able to prevent the disease.\nThe water supply by buying is available to the water supply of the disease.\n- Follow the water and water supply.\n- L",
+        "generated_token_count": 48
+      },
+      {
+        "prompt": "In mathematics, a prime number",
+        "completion": " of music and musicians, as well as a specialistic teacher, and the great-releys of musicians. In the early 30 years, a series contains students in the early and early 1800s, while the first students",
+        "generated_token_count": 48
+      },
+      {
+        "prompt": "A simple explanation of gravity:",
+        "completion": " This happens when the gravity of gravity is different than the galaxies.\n- The gravity of the gravity is the Earth, which is a point-like.\n- A space shutting space is a different gravity",
+        "generated_token_count": 48
+      },
+      {
+        "prompt": "An algorithm is",
+        "completion": " the \u201cpositive\u201d of each generation. The algorithm is a system, as a problem and the algorithm. The algorithm would help the algorithm-like algorithms, and the algorithm of the algorithm that is",
+        "generated_token_count": 48
+      }
+    ]
+  }
+}
