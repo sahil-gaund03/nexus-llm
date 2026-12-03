@@ -11,7 +11,8 @@ from nexus.data.shard import (
     prepare_cleaned_splits,
     write_binary_shards,
 )
-from scripts.validate_dataset import run_pipeline
+from nexus.data.source import default_edu_mix_specs, interleave_streams
+from scripts.validate_dataset import render_data_card, run_pipeline
 
 
 def _make_fixture_records() -> list[dict]:
@@ -169,3 +170,51 @@ def test_end_to_end_pipeline_fixture(tmp_path: Path) -> None:
     assert manifest_path.is_file()
     card_text = data_card_path.read_text(encoding="utf-8")
     assert "Train/Validation exact-overlap count:** 0" in card_text
+
+
+def test_interleave_streams_and_edu_mix_specs() -> None:
+    s1 = iter([{"id": "a1"}, {"id": "a2"}])
+    s2 = iter([{"id": "b1"}])
+    s3 = iter([{"id": "c1"}, {"id": "c2"}, {"id": "c3"}])
+    merged = [r["id"] for r in interleave_streams([s1, s2, s3])]
+    assert merged == ["a1", "b1", "c1", "a2", "c2", "c3"]
+
+    specs = default_edu_mix_specs(cosmopedia_each=10, wiki_count=15, fineweb_kept=15)
+    assert len(specs) == 4
+    assert any(s.min_edu_score == 3.5 for s in specs)
+
+    sample_manifest = {
+        "created_utc": "2026-12-03T00:00:00Z",
+        "seed": 42,
+        "val_fraction": 0.05,
+        "source": specs[0].to_metadata(),
+        "sources": [s.to_metadata() for s in specs],
+        "cleaning": {
+            "min_chars": 150,
+            "max_chars": 50000,
+            "max_control_ratio": 0.01,
+            "require_language": "en",
+        },
+        "split": {
+            "raw_seen": 50,
+            "kept_total": 40,
+            "duplicates_dropped": 0,
+            "rejection_counts": {},
+            "train_docs": 38,
+            "val_docs": 2,
+        },
+        "leakage_overlap_count": 0,
+        "tokenizer": {
+            "algorithm": "byte_level_bpe",
+            "library": "tokenizers",
+            "library_version": "0.22.2",
+            "vocab_size": 350,
+            "target_vocab_size": 350,
+            "tokenizer_sha256": "abc",
+        },
+        "shards": {"train": {"total_tokens": 1000}, "val": {"total_tokens": 100}},
+    }
+    card = render_data_card(sample_manifest)
+    assert "HuggingFaceTB/cosmopedia" in card
+    assert "wikimedia/wikipedia" in card
+    assert "HuggingFaceFW/fineweb-edu" in card

@@ -161,6 +161,7 @@ def test_run_training_cli_end_to_end(tmp_path: Path) -> None:
             max_new_tokens=6,
             temperature=0.0,
             top_k=None,
+            repetition_penalty=1.0,
             seed=42,
         )
     )

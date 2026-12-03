@@ -1,5 +1,6 @@
 """Unit tests for text generation controls, EOS stopping, and perplexity safety."""
 
+import pytest
 import torch
 
 from nexus.evaluation.generate import generate_tokens
@@ -63,3 +64,23 @@ def test_perplexity_guards() -> None:
     assert compute_perplexity(float("nan")) is None
     assert compute_perplexity(float("inf")) is None
     assert compute_perplexity(800.0) is None
+
+
+def test_repetition_penalty_discourages_prompt_tokens() -> None:
+    model = _gen_model(dropout=0.0)
+    with torch.no_grad():
+        # Set tied/untied output logits cleanly so token 5 is slightly higher than token 6.
+        model.lm_head.weight.zero_()
+        model.ln_final.bias.fill_(1.0)
+        model.lm_head.weight[5].fill_(2.0)
+        model.lm_head.weight[6].fill_(1.5)
+
+    no_pen = generate_tokens(model, [5], max_new_tokens=1, temperature=0.0, repetition_penalty=1.0)
+    with_pen = generate_tokens(
+        model, [5], max_new_tokens=1, temperature=0.0, repetition_penalty=2.0
+    )
+    assert no_pen == [5]
+    assert with_pen == [6]
+
+    with pytest.raises(ValueError, match="repetition_penalty"):
+        generate_tokens(model, [5], max_new_tokens=1, repetition_penalty=0.9)

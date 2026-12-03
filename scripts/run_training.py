@@ -127,6 +127,7 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
             max_new_tokens=args.max_new_tokens,
             temperature=args.temperature,
             top_k=args.top_k,
+            repetition_penalty=args.repetition_penalty,
             eos_token_id=eos_id,
             fallback_start_id=bos_id,
             seed=args.seed,
@@ -148,6 +149,7 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
             "max_new_tokens": args.max_new_tokens,
             "temperature": args.temperature,
             "top_k": args.top_k,
+            "repetition_penalty": args.repetition_penalty,
             "seed": args.seed,
         },
         "validation": metrics,
@@ -188,6 +190,7 @@ def main() -> None:
     p_eval.add_argument("--max-new-tokens", type=int, default=48)
     p_eval.add_argument("--temperature", type=float, default=0.8)
     p_eval.add_argument("--top-k", type=int, default=40)
+    p_eval.add_argument("--repetition-penalty", type=float, default=1.15)
     p_eval.add_argument("--seed", type=int, default=42)
 
     args = parser.parse_args()
