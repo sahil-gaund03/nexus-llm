@@ -1,6 +1,6 @@
-# Main NEXUS-5M training configuration (DO NOT run until M4 pilot throughput/budget is approved)
+# Main NEXUS-5M training configuration (approved after M4 T4 pilot: ~54k tok/s, 777 MiB VRAM)
 run_name: "nexus-5m-main"
-status: "provisional_pending_pilot"
+status: "approved_m5_main"
 seed: 42
 device: "auto"
 precision: "auto"
