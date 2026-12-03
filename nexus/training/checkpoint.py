@@ -15,19 +15,19 @@ from nexus.model.config import ModelConfig
 
 
 def capture_rng_state() -> dict[str, Any]:
-    """Capture Python, NumPy, and PyTorch RNG states for deterministic resume."""
+    """Capture Python, NumPy, and PyTorch RNG states on CPU for deterministic resume."""
     state: dict[str, Any] = {
         "python": random.getstate(),
         "numpy": np.random.get_state(),
-        "torch_cpu": torch.get_rng_state(),
+        "torch_cpu": torch.get_rng_state().cpu(),
     }
     if torch.cuda.is_available():
-        state["torch_cuda_all"] = torch.cuda.get_rng_state_all()
+        state["torch_cuda_all"] = [t.cpu() for t in torch.cuda.get_rng_state_all()]
     return state
 
 
 def restore_rng_state(state: dict[str, Any] | None) -> None:
-    """Restore saved RNG states if present."""
+    """Restore saved RNG states (coercing tensors to CPU uint8 even if loaded on CUDA)."""
     if not state:
         return
     if "python" in state:
@@ -35,9 +35,11 @@ def restore_rng_state(state: dict[str, Any] | None) -> None:
     if "numpy" in state:
         np.random.set_state(state["numpy"])
     if "torch_cpu" in state:
-        torch.set_rng_state(state["torch_cpu"])
+        torch.set_rng_state(state["torch_cpu"].detach().cpu().to(torch.uint8))
     if torch.cuda.is_available() and "torch_cuda_all" in state:
-        torch.cuda.set_rng_state_all(state["torch_cuda_all"])
+        cuda_states = [t.detach().cpu().to(torch.uint8) for t in state["torch_cuda_all"]]
+        if len(cuda_states) == torch.cuda.device_count():
+            torch.cuda.set_rng_state_all(cuda_states)
 
 
 def _atomic_torch_save(payload: dict[str, Any], target_path: Path) -> None:

@@ -8,7 +8,7 @@ from torch.utils.data import DataLoader, TensorDataset
 from nexus.config import TrainingConfig
 from nexus.model.config import ModelConfig
 from nexus.model.transformer import NexusTransformer
-from nexus.training.checkpoint import load_checkpoint
+from nexus.training.checkpoint import capture_rng_state, load_checkpoint, restore_rng_state
 from nexus.training.train import train_model
 
 
@@ -106,3 +106,11 @@ def test_checkpoint_resume_and_retention(tmp_path: Path) -> None:
 
     assert torch.allclose(logits_c, logits_r, atol=1e-5)
     assert abs(sum_cont["last_train_loss"] - sum_part2["last_train_loss"]) < 1e-5
+
+
+def test_restore_rng_state_coerces_dtype_and_device() -> None:
+    state = capture_rng_state()
+    assert state["torch_cpu"].device.type == "cpu"
+    # Simulate non-uint8 tensor coercion path without requiring local CUDA hardware.
+    coerced_state = {**state, "torch_cpu": state["torch_cpu"].to(torch.int32)}
+    restore_rng_state(coerced_state)
