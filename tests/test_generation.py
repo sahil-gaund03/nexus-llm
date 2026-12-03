@@ -1,0 +1,65 @@
+"""Unit tests for text generation controls, EOS stopping, and perplexity safety."""
+
+import torch
+
+from nexus.evaluation.generate import generate_tokens
+from nexus.evaluation.perplexity import compute_perplexity
+from nexus.model.config import ModelConfig
+from nexus.model.transformer import NexusTransformer
+
+
+def _gen_model(dropout: float = 0.2) -> NexusTransformer:
+    cfg = ModelConfig(
+        name="gen-test",
+        status="test",
+        vocab_size=32,
+        context_length=16,
+        n_layers=2,
+        n_heads=2,
+        d_model=16,
+        d_ff=32,
+        dropout=dropout,
+        weight_tying=False,
+    )
+    return NexusTransformer(cfg)
+
+
+def test_greedy_generation_deterministic_and_restores_mode() -> None:
+    model = _gen_model(dropout=0.5)
+    model.train()  # Confirm generate_tokens disables dropout during inference & restores mode
+    out1 = generate_tokens(model, [1, 2, 3], max_new_tokens=6, temperature=0.0)
+    out2 = generate_tokens(model, [1, 2, 3], max_new_tokens=6, temperature=0.0)
+    assert model.training is True
+    assert out1 == out2
+    assert len(out1) == 6
+    assert all(0 <= t < 32 for t in out1)
+
+
+def test_eos_stopping_and_max_new_tokens() -> None:
+    model = _gen_model(dropout=0.0)
+    eos_id = 3
+    # Bias lm_head weights strongly toward eos_id so greedy decoding hits EOS on step 1.
+    with torch.no_grad():
+        model.lm_head.weight.zero_()
+        model.lm_head.weight[eos_id].fill_(10.0)
+        model.ln_final.bias.fill_(1.0)  # Ensure non-zero input to lm_head
+
+    out = generate_tokens(model, [5, 6], max_new_tokens=10, temperature=0.0, eos_token_id=eos_id)
+    assert out == [eos_id]
+    assert generate_tokens(model, [5, 6], max_new_tokens=0) == []
+
+
+def test_empty_prompt_and_seeded_sampling() -> None:
+    model = _gen_model(dropout=0.0)
+    s1 = generate_tokens(model, [], max_new_tokens=5, temperature=0.9, top_k=8, top_p=0.9, seed=7)
+    s2 = generate_tokens(model, [], max_new_tokens=5, temperature=0.9, top_k=8, top_p=0.9, seed=7)
+    assert s1 == s2
+    assert len(s1) == 5
+
+
+def test_perplexity_guards() -> None:
+    assert abs((compute_perplexity(0.0) or 0.0) - 1.0) < 1e-9
+    assert compute_perplexity(-0.1) is None
+    assert compute_perplexity(float("nan")) is None
+    assert compute_perplexity(float("inf")) is None
+    assert compute_perplexity(800.0) is None
