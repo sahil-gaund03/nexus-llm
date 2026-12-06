@@ -66,6 +66,7 @@ def train_model(
     val_loader: DataLoader | None,
     output_dir: str | Path,
     resume_from: str | Path | None = None,
+    init_from: str | Path | None = None,
     tokenizer_sha256: str = "unrecorded",
     dataset_manifest_hash: str = "unrecorded",
     max_val_batches: int | None = None,
@@ -113,6 +114,8 @@ def train_model(
         global_step = int(ckpt["global_step"])
         data_batch_offset = int(ckpt.get("data_batch_offset", 0))
         best_val_loss = float(ckpt.get("best_val_loss", float("inf")))
+    elif init_from is not None and Path(init_from).is_file():
+        load_checkpoint(init_from, model=model, map_location=device, restore_rng=False)
 
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)

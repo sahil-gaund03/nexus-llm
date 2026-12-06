@@ -9,6 +9,7 @@ from torch.utils.data import DataLoader
 
 from nexus.config import load_model_config, load_training_config
 from nexus.data.dataset import ShardedTokenDataset
+from nexus.data.sft import SFTDataset
 from nexus.evaluation.evaluate import evaluate_model
 from nexus.evaluation.generate import generate_tokens
 from nexus.model.transformer import NexusTransformer
@@ -61,15 +62,61 @@ def _git_short_hash(repo_root: Path) -> str:
 
 def _load_shard_datasets(
     manifest_path: str | Path,
-    shards_dir: str | Path,
+    shards_dir: str | Path | None,
     context_length: int,
-) -> tuple[dict, ShardedTokenDataset, ShardedTokenDataset | None]:
+    tokenizer_json: str | Path | None = None,
+    load_train: bool = True,
+) -> tuple[dict, ShardedTokenDataset | SFTDataset | None, ShardedTokenDataset | SFTDataset | None]:
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    if "sft_files" in manifest:
+        if tokenizer_json is None:
+            raise ValueError(
+                "--tokenizer-json is required when training or evaluating on an SFT manifest"
+            )
+        tok = load_tokenizer(tokenizer_json)
+        eos_id = tok.token_to_id("<|eos|>")
+        pad_id = tok.token_to_id("<|pad|>") or 0
+        if eos_id is None:
+            raise ValueError("Tokenizer missing <|eos|> token")
+
+        def _enc(text: str) -> list[int]:
+            return tok.encode(text).ids
+
+        sft_files = manifest["sft_files"]
+        train_ds = (
+            SFTDataset(
+                sft_files["train_jsonl"],
+                encode_fn=_enc,
+                context_length=context_length,
+                eos_token_id=eos_id,
+                pad_token_id=pad_id,
+            )
+            if load_train
+            else None
+        )
+        val_path = sft_files.get("val_jsonl")
+        val_ds = (
+            SFTDataset(
+                val_path,
+                encode_fn=_enc,
+                context_length=context_length,
+                eos_token_id=eos_id,
+                pad_token_id=pad_id,
+            )
+            if val_path and Path(val_path).is_file()
+            else None
+        )
+        return manifest, train_ds, val_ds
+
+    if shards_dir is None:
+        raise ValueError("--shards-dir is required for pretraining shard manifests")
     sdir = Path(shards_dir)
     train_paths = [sdir / s["file"] for s in manifest["shards"]["train"]["shards"]]
     val_paths = [sdir / s["file"] for s in manifest["shards"]["val"]["shards"]]
 
-    train_ds = ShardedTokenDataset(train_paths, context_length=context_length)
+    train_ds = (
+        ShardedTokenDataset(train_paths, context_length=context_length) if load_train else None
+    )
     val_ds = ShardedTokenDataset(val_paths, context_length=context_length) if val_paths else None
     return manifest, train_ds, val_ds
 
@@ -82,11 +129,15 @@ def cmd_train(args: argparse.Namespace) -> None:
         train_cfg = type(train_cfg)(**{**train_cfg.__dict__, "max_steps": args.max_steps})
 
     manifest, train_ds, val_ds = _load_shard_datasets(
-        args.manifest, args.shards_dir, model_cfg.context_length
+        args.manifest,
+        getattr(args, "shards_dir", None),
+        model_cfg.context_length,
+        tokenizer_json=getattr(args, "tokenizer_json", None),
+        load_train=True,
     )
-    if len(train_ds) == 0:
+    if train_ds is None or len(train_ds) == 0:
         raise RuntimeError(
-            f"Training shard has 0 windows of context_length={model_cfg.context_length}"
+            f"Training dataset has 0 windows/examples for context_length={model_cfg.context_length}"
         )
 
     train_loader = DataLoader(
@@ -111,6 +162,7 @@ def cmd_train(args: argparse.Namespace) -> None:
         val_loader=val_loader,
         output_dir=args.output_dir,
         resume_from=args.resume_from,
+        init_from=getattr(args, "init_from", None),
         tokenizer_sha256=tok_sha,
         dataset_manifest_hash=ds_hash,
         max_val_batches=args.max_val_batches,
@@ -124,7 +176,11 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
     model_cfg = load_model_config(args.model_config)
     device = resolve_device(args.device)
     manifest, _, val_ds = _load_shard_datasets(
-        args.manifest, args.shards_dir, model_cfg.context_length
+        args.manifest,
+        getattr(args, "shards_dir", None),
+        model_cfg.context_length,
+        tokenizer_json=getattr(args, "tokenizer_json", None),
+        load_train=False,
     )
     if val_ds is None or len(val_ds) == 0:
         raise RuntimeError("Validation dataset has 0 windows for evaluation")
@@ -190,9 +246,11 @@ def main() -> None:
     p_train.add_argument("--model-config", required=True)
     p_train.add_argument("--train-config", required=True)
     p_train.add_argument("--manifest", required=True)
-    p_train.add_argument("--shards-dir", required=True)
+    p_train.add_argument("--shards-dir", default=None)
+    p_train.add_argument("--tokenizer-json", default=None)
     p_train.add_argument("--output-dir", required=True)
     p_train.add_argument("--resume-from", default=None)
+    p_train.add_argument("--init-from", default=None)
     p_train.add_argument("--max-steps", type=int, default=None)
     p_train.add_argument("--stop-after-steps", type=int, default=None)
     p_train.add_argument("--max-val-batches", type=int, default=None)
@@ -201,7 +259,7 @@ def main() -> None:
     p_eval.add_argument("--model-config", required=True)
     p_eval.add_argument("--checkpoint", required=True)
     p_eval.add_argument("--manifest", required=True)
-    p_eval.add_argument("--shards-dir", required=True)
+    p_eval.add_argument("--shards-dir", default=None)
     p_eval.add_argument("--tokenizer-json", required=True)
     p_eval.add_argument("--report-out", default=None)
     p_eval.add_argument("--device", default="auto")
