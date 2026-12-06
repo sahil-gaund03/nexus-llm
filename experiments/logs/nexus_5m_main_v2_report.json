@@ -1,0 +1,96 @@
+{
+  "run_name": "nexus-5m-main-v2",
+  "git_commit": "05427bd",
+  "start_utc": "2026-12-06T10:23:40.608200+00:00",
+  "end_utc": "2026-12-06T10:37:50.572655+00:00",
+  "elapsed_sec_resumed_segment": 849.964,
+  "device": "cuda",
+  "gpu_name": "Tesla T4",
+  "precision": "torch.bfloat16",
+  "parameter_count": 5273088,
+  "global_step": 10000,
+  "tokens_seen": 163840000,
+  "last_train_loss": 3.6866838932037354,
+  "best_val_loss": 3.527934783547615,
+  "peak_cuda_mb": 1422.11,
+  "tokenizer_sha256": "99cd5bee271336ccf9bc58719eb42b63c96f43298dba190b7bfbdf24a439d0d5",
+  "dataset_manifest_hash": "06cc120cee8f567428dd09899f8a910e4b6405e5e3cde0e969a938d4fc0fb03b",
+  "dataset_stats": {
+    "source": "edu-mix (HuggingFaceTB/cosmopedia openstax+khanacademy, wikimedia/wikipedia 20231101.simple, HuggingFaceFW/fineweb-edu sample-10BT score>=3.5)",
+    "train_docs": 47029,
+    "train_tokens": 45960141,
+    "val_docs": 2441,
+    "val_tokens": 2357645,
+    "leakage_overlap_count": 0
+  },
+  "validation_curve": [
+    {"step": 500, "val_loss": 5.3563, "perplexity": 211.94},
+    {"step": 1000, "val_loss": 4.7031, "perplexity": 110.28},
+    {"step": 1500, "val_loss": 4.3991, "perplexity": 81.38},
+    {"step": 2000, "val_loss": 4.2068, "perplexity": 67.14},
+    {"step": 2500, "val_loss": 4.0607, "perplexity": 58.01},
+    {"step": 3000, "val_loss": 3.9522, "perplexity": 52.05},
+    {"step": 3500, "val_loss": 3.8669, "perplexity": 47.8},
+    {"step": 4500, "val_loss": 3.748, "perplexity": 42.44},
+    {"step": 5000, "val_loss": 3.7077, "perplexity": 40.76},
+    {"step": 5500, "val_loss": 3.6696, "perplexity": 39.24},
+    {"step": 6000, "val_loss": 3.6425, "perplexity": 38.19},
+    {"step": 6500, "val_loss": 3.6144, "perplexity": 37.13},
+    {"step": 7000, "val_loss": 3.5926, "perplexity": 36.33},
+    {"step": 7500, "val_loss": 3.5738, "perplexity": 35.65},
+    {"step": 8000, "val_loss": 3.559, "perplexity": 35.13},
+    {"step": 8500, "val_loss": 3.5485, "perplexity": 34.76},
+    {"step": 9000, "val_loss": 3.5395, "perplexity": 34.45},
+    {"step": 9500, "val_loss": 3.5328, "perplexity": 34.22},
+    {"step": 10000, "val_loss": 3.5279, "perplexity": 34.05}
+  ],
+  "evaluation": {
+    "checkpoint": "main_v2_run/checkpoints/best_val.pt",
+    "global_step": 10000,
+    "decoding": {
+      "max_new_tokens": 48,
+      "temperature": 0.6,
+      "top_k": 25,
+      "repetition_penalty": 1.15,
+      "seed": 42
+    },
+    "validation": {
+      "val_loss": 3.5279347865508246,
+      "perplexity": 34.05356705900658,
+      "num_tokens": 2357504,
+      "num_batches": 576
+    },
+    "qualitative_samples": [
+      {
+        "prompt": "Photosynthesis is",
+        "completion": " the most popular metal band of the world to be a concert-published metal band by Rodge, a band of Boeing, and the band of DVD, and in Libya. The band also played",
+        "generated_token_count": 48
+      },
+      {
+        "prompt": "A computer network is",
+        "completion": " the most popular.\n\nThe main character has a computer network, which means the first computer to create a computer network. It is usually a network that is connected by the computer. The main character has its network, which means it can",
+        "generated_token_count": 48
+      },
+      {
+        "prompt": "The water cycle",
+        "completion": " is a process where it is stored in the air.\nThere are three different types of water to take a few hours. They need not only one day to be used to get up. It can also be taken out.\n\nA",
+        "generated_token_count": 48
+      },
+      {
+        "prompt": "In mathematics, a prime number",
+        "completion": " is a mathematical tool that contains integers. This allows us to find the common factor between two numbers by adding or subtracting them.\n\nLet's start with an example:\n\nExample 1: Suppose we want to find the largest term in",
+        "generated_token_count": 48
+      },
+      {
+        "prompt": "A simple explanation of gravity:",
+        "completion": " A tape (the gravitational force) has a constant acceleration, which is the acceleration.\nIn this case, the mass of the object is given by the gravitational force (a particle) = \u03c0/2. This means that",
+        "generated_token_count": 48
+      },
+      {
+        "prompt": "An algorithm is",
+        "completion": " the most popular application of this algorithm to provide a more accurate representation of the algorithms.\nIn summary, this method allows us to tackle complex problems involving multiple-two-one-tone-tone-tone-",
+        "generated_token_count": 48
+      }
+    ]
+  }
+}
