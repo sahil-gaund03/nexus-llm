@@ -16,6 +16,7 @@ from nexus.data.shard import (
 from nexus.data.source import (
     SourceSpec,
     default_edu_mix_specs,
+    default_stem_v3_main_specs,
     default_stem_v3_specs,
     interleave_streams,
     stream_huggingface_dataset,
@@ -293,6 +294,11 @@ def test_stem_v3_audience_and_boilerplate_filtering() -> None:
 
     fineweb_spec = next(s for s in stem_specs if s.dataset_name == "HuggingFaceFW/fineweb-edu")
     assert fineweb_spec.shuffle_buffer_size is None
+
+    main_specs = default_stem_v3_main_specs()
+    assert sum(s.max_kept_records or 0 for s in main_specs) == 55_000
+    assert main_specs[-1].dataset_name == "HuggingFaceFW/fineweb-edu"
+    assert main_specs[-1].max_kept_records == 25_000
 
 
 def test_stream_huggingface_dataset_projects_and_shuffles(monkeypatch) -> None:

@@ -18,6 +18,7 @@ from nexus.data.shard import (
 from nexus.data.source import (
     SourceSpec,
     default_edu_mix_specs,
+    default_stem_v3_main_specs,
     default_stem_v3_specs,
     interleave_streams,
     release_stream_memory,
@@ -122,7 +123,7 @@ def run_pipeline(
     custom_specs: list[SourceSpec] | None = None,
 ) -> dict[str, Any]:
     """Run deterministic cleaning, splitting, BPE training, sharding, and verification."""
-    is_stem_v3 = source_type == "stem-v3"
+    is_stem_v3 = source_type in {"stem-v3", "stem-v3-main"}
     clean_cfg = CleanConfig(
         min_chars=min_chars,
         exclude_audiences=("young_children",) if is_stem_v3 else (),
@@ -151,6 +152,9 @@ def run_pipeline(
         records = interleave_streams(stream_huggingface_dataset(s) for s in specs)
     elif source_type == "stem-v3":
         specs = custom_specs or default_stem_v3_specs(per_source=per_source, seed=seed)
+        records = stream_sources_sequentially(specs)
+    elif source_type == "stem-v3-main":
+        specs = custom_specs or default_stem_v3_main_specs(seed=seed)
         records = stream_sources_sequentially(specs)
     else:
         raise ValueError(f"Unsupported source_type: {source_type}")
@@ -251,7 +255,9 @@ def run_pipeline(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Validate and shard dataset for NEXUS-LLM.")
     parser.add_argument(
-        "--source", choices=["jsonl", "fineweb-edu", "edu-mix", "stem-v3"], default="jsonl"
+        "--source",
+        choices=["jsonl", "fineweb-edu", "edu-mix", "stem-v3", "stem-v3-main"],
+        default="jsonl",
     )
     parser.add_argument("--input-jsonl", default=None)
     parser.add_argument("--output-dir", default="data/processed")

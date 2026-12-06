@@ -197,6 +197,7 @@ def default_stem_v3_specs(
     per_source: int = 5_000,
     seed: int = 42,
     shuffle_buffer_size: int = 200,
+    source_counts: tuple[int, int, int, int] | None = None,
 ) -> list[SourceSpec]:
     """Curated STEM/explanatory corpus (`stem-v3`) without Wikipedia entity/band noise.
 
@@ -204,13 +205,18 @@ def default_stem_v3_specs(
     `auto_math_text`, shuffles Cosmopedia streams locally in Python, and filters
     `FineWeb-Edu` (`sample-10BT`, already randomly sampled) strictly to `score >= 3.5`.
     """
+    openstax_n, khan_n, math_n, fineweb_n = (
+        source_counts
+        if source_counts is not None
+        else (per_source, per_source, per_source, per_source)
+    )
     return [
         SourceSpec(
             dataset_name="HuggingFaceTB/cosmopedia",
             config_name="openstax",
             split="train",
-            max_raw_records=per_source * 3,
-            max_kept_records=per_source,
+            max_raw_records=openstax_n * 3,
+            max_kept_records=openstax_n,
             exclude_audiences=("young_children",),
             shuffle_buffer_size=shuffle_buffer_size,
             seed=seed,
@@ -222,8 +228,8 @@ def default_stem_v3_specs(
             dataset_name="HuggingFaceTB/cosmopedia",
             config_name="khanacademy",
             split="train",
-            max_raw_records=per_source * 2,
-            max_kept_records=per_source,
+            max_raw_records=khan_n * 2,
+            max_kept_records=khan_n,
             shuffle_buffer_size=shuffle_buffer_size,
             seed=seed,
             license_name="Apache-2.0",
@@ -234,8 +240,8 @@ def default_stem_v3_specs(
             dataset_name="HuggingFaceTB/cosmopedia",
             config_name="auto_math_text",
             split="train",
-            max_raw_records=per_source * 2,
-            max_kept_records=per_source,
+            max_raw_records=math_n * 2,
+            max_kept_records=math_n,
             shuffle_buffer_size=shuffle_buffer_size,
             seed=seed,
             license_name="Apache-2.0",
@@ -246,8 +252,8 @@ def default_stem_v3_specs(
             dataset_name="HuggingFaceFW/fineweb-edu",
             config_name="sample-10BT",
             split="train",
-            max_raw_records=per_source * 12,
-            max_kept_records=per_source,
+            max_raw_records=fineweb_n * 12,
+            max_kept_records=fineweb_n,
             min_edu_score=3.5,
             shuffle_buffer_size=None,
             seed=seed,
@@ -256,6 +262,14 @@ def default_stem_v3_specs(
             dataset_url="https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu",
         ),
     ]
+
+
+def default_stem_v3_main_specs(seed: int = 42) -> list[SourceSpec]:
+    """Rebalanced 55k-doc Stage-1 pretraining mix weighted toward FineWeb-Edu and KhanAcademy."""
+    return default_stem_v3_specs(
+        seed=seed,
+        source_counts=(10_000, 12_000, 8_000, 25_000),
+    )
 
 
 def stream_jsonl(path: str | Path, max_records: int | None = None) -> Iterator[dict[str, Any]]:
