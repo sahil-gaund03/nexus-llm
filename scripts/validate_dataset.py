@@ -20,6 +20,7 @@ from nexus.data.source import (
     default_edu_mix_specs,
     default_stem_v3_specs,
     interleave_streams,
+    release_stream_memory,
     stream_huggingface_dataset,
     stream_jsonl,
     stream_sources_sequentially,
@@ -162,6 +163,12 @@ def run_pipeline(
         seed=seed,
         val_fraction=val_fraction,
     )
+    release_stream_memory()
+    print(
+        f"Splits complete: train_docs={split_res.train_docs}, "
+        f"val_docs={split_res.val_docs}, raw_seen={split_res.raw_seen}",
+        flush=True,
+    )
 
     leakage = find_leakage(
         iter_jsonl_texts(split_res.train_path),
@@ -177,6 +184,8 @@ def run_pipeline(
         vocab_size=vocab_size,
         corpus_manifest_hash=train_hash,
     )
+    release_stream_memory()
+    print(f"Tokenizer complete: vocab_size={tok_meta['vocab_size']}", flush=True)
 
     tok = load_tokenizer(Path(tokenizer_dir) / "tokenizer.json")
     eos_id = tok.token_to_id("<|eos|>")
@@ -202,6 +211,11 @@ def run_pipeline(
         output_dir=out_dir / "shards",
         split_name="val",
         tokens_per_shard=tokens_per_shard,
+    )
+    print(
+        f"Shards complete: train_tokens={train_shards['total_tokens']}, "
+        f"val_tokens={val_shards['total_tokens']}",
+        flush=True,
     )
 
     sources_meta = [s.to_metadata() for s in specs]

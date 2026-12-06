@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import datasets
+
 from nexus.data.clean import CleanConfig, clean_record
 from nexus.data.dataset import ShardedTokenDataset
 from nexus.data.deduplicate import ExactDeduplicator, find_leakage
@@ -11,7 +13,13 @@ from nexus.data.shard import (
     prepare_cleaned_splits,
     write_binary_shards,
 )
-from nexus.data.source import default_edu_mix_specs, default_stem_v3_specs, interleave_streams
+from nexus.data.source import (
+    SourceSpec,
+    default_edu_mix_specs,
+    default_stem_v3_specs,
+    interleave_streams,
+    stream_huggingface_dataset,
+)
 from scripts.validate_dataset import render_data_card, run_pipeline
 
 
@@ -282,3 +290,37 @@ def test_stem_v3_audience_and_boilerplate_filtering() -> None:
     card = render_data_card(stem_manifest)
     assert "wikimedia/wikipedia" not in card
     assert "Cosmopedia" in card and "FineWeb-Edu" in card
+
+    fineweb_spec = next(s for s in stem_specs if s.dataset_name == "HuggingFaceFW/fineweb-edu")
+    assert fineweb_spec.shuffle_buffer_size is None
+
+
+def test_stream_huggingface_dataset_projects_and_shuffles(monkeypatch) -> None:
+    fake_rows = [
+        {
+            "id": f"doc-{i}",
+            "text": f"Educational science note {i}.",
+            "language": "en",
+            "audience": "young_children" if i == 1 else "college_studnets",
+            "score": 4.0,
+            "prompt": "huge unused prompt field " * 20,
+            "seed_data": "huge unused seed field " * 20,
+        }
+        for i in range(6)
+    ]
+
+    # Plain list iterator has no `.shuffle` method, proving `ds.shuffle()` is never called.
+    monkeypatch.setattr(datasets, "load_dataset", lambda *args, **kwargs: iter(fake_rows))
+
+    spec = SourceSpec(
+        max_raw_records=10,
+        max_kept_records=4,
+        exclude_audiences=("young_children",),
+        shuffle_buffer_size=3,
+        seed=42,
+    )
+    out = list(stream_huggingface_dataset(spec))
+    assert len(out) == 4
+    assert all("prompt" not in row and "seed_data" not in row for row in out)
+    assert all(row["audience"] != "young_children" for row in out)
+    assert {row["id"] for row in out} == {"doc-0", "doc-2", "doc-3", "doc-4"}

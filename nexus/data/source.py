@@ -1,12 +1,33 @@
 """Streaming public corpus acquisition, multi-source interleaving, and local JSONL reader."""
 
+import ctypes
 import gc
 import json
+import random
+import sys
 from collections.abc import Iterable, Iterator
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+_KEEP_RECORD_KEYS = ("id", "text", "language", "audience", "score")
+
+
+def release_stream_memory() -> None:
+    """Reclaim Python objects, PyArrow memory pools, and Linux glibc heap pages."""
+    gc.collect()
+    pa = sys.modules.get("pyarrow")
+    if pa is not None:
+        try:
+            pa.default_memory_pool().release_unused()
+        except Exception:
+            pass
+    if sys.platform.startswith("linux"):
+        try:
+            ctypes.CDLL("libc.so.6").malloc_trim(0)
+        except OSError:
+            pass
 
 
 @dataclass(frozen=True)
@@ -33,8 +54,17 @@ class SourceSpec:
         return data
 
 
+def _project_record(record: dict[str, Any]) -> dict[str, Any]:
+    """Copy only required fields into a plain Python dict, detaching Arrow buffers."""
+    return {k: record[k] for k in _KEEP_RECORD_KEYS if k in record}
+
+
 def stream_huggingface_dataset(spec: SourceSpec) -> Iterator[dict[str, Any]]:
-    """Stream records from Hugging Face Hub with optional shuffling, filtering, and caps."""
+    """Stream records from Hugging Face Hub with single-shard streaming and optional Python shuffle.
+
+    Avoids `IterableDataset.shuffle()`, which opens up to 10 concurrent Parquet shard readers
+    and retains PyArrow table slices in RAM on large corpora like FineWeb-Edu.
+    """
     from datasets import load_dataset
 
     ds = load_dataset(
@@ -44,39 +74,58 @@ def stream_huggingface_dataset(spec: SourceSpec) -> Iterator[dict[str, Any]]:
         revision=spec.revision,
         streaming=True,
     )
-    if spec.shuffle_buffer_size is not None and spec.shuffle_buffer_size > 0:
-        ds = ds.shuffle(seed=spec.seed, buffer_size=spec.shuffle_buffer_size)
+    buf_size = spec.shuffle_buffer_size or 0
+    rng = random.Random(spec.seed) if buf_size > 0 else None
+    shuffle_buf: list[dict[str, Any]] = []
 
     kept = 0
-    for idx, record in enumerate(ds):
-        if idx >= spec.max_raw_records:
-            break
-        if spec.exclude_audiences:
-            audience = record.get("audience")
-            if audience is not None and str(audience) in spec.exclude_audiences:
-                continue
-        if spec.min_edu_score is not None:
-            score = record.get("score")
-            if score is not None and float(score) < spec.min_edu_score:
-                continue
-        yield dict(record)
-        kept += 1
-        if spec.max_kept_records is not None and kept >= spec.max_kept_records:
-            break
+    try:
+        for idx, record in enumerate(ds):
+            if idx >= spec.max_raw_records:
+                break
+            if spec.exclude_audiences:
+                audience = record.get("audience")
+                if audience is not None and str(audience) in spec.exclude_audiences:
+                    continue
+            if spec.min_edu_score is not None:
+                score = record.get("score")
+                if score is not None and float(score) < spec.min_edu_score:
+                    continue
+
+            slim = _project_record(record)
+            kept += 1
+            if rng is not None:
+                if len(shuffle_buf) < buf_size:
+                    shuffle_buf.append(slim)
+                else:
+                    swap_idx = rng.randrange(buf_size)
+                    yield shuffle_buf[swap_idx]
+                    shuffle_buf[swap_idx] = slim
+            else:
+                yield slim
+
+            if spec.max_kept_records is not None and kept >= spec.max_kept_records:
+                break
+
+        if rng is not None and shuffle_buf:
+            rng.shuffle(shuffle_buf)
+            yield from shuffle_buf
+    finally:
+        shuffle_buf.clear()
+        del ds
+        release_stream_memory()
 
 
 def stream_sources_sequentially(specs: Iterable[SourceSpec]) -> Iterator[dict[str, Any]]:
-    """Stream multiple SourceSpecs one at a time and collect garbage between sources.
-
-    Keeping only one Hugging Face streaming dataset + shuffle buffer alive at a time
-    prevents OOM kills (exit -9) on 12 GB Colab runtimes.
-    """
+    """Stream multiple SourceSpecs one at a time and reclaim memory between sources."""
     for spec in specs:
         print(
-            f"Streaming {spec.dataset_name}:{spec.config_name} (target kept={spec.max_kept_records})..."
+            f"Streaming {spec.dataset_name}:{spec.config_name} "
+            f"(target kept={spec.max_kept_records})...",
+            flush=True,
         )
         yield from stream_huggingface_dataset(spec)
-        gc.collect()
+        release_stream_memory()
 
 
 def interleave_streams(streams: Iterable[Iterator[dict[str, Any]]]) -> Iterator[dict[str, Any]]:
@@ -147,13 +196,13 @@ def default_edu_mix_specs(
 def default_stem_v3_specs(
     per_source: int = 5_000,
     seed: int = 42,
-    shuffle_buffer_size: int = 500,
+    shuffle_buffer_size: int = 200,
 ) -> list[SourceSpec]:
     """Curated STEM/explanatory corpus (`stem-v3`) without Wikipedia entity/band noise.
 
     Excludes `young_children` story-formatted rows from Cosmopedia `openstax`, includes
-    `auto_math_text`, shuffles streams across topic orderings, and filters `FineWeb-Edu`
-    strictly to `score >= 3.5`.
+    `auto_math_text`, shuffles Cosmopedia streams locally in Python, and filters
+    `FineWeb-Edu` (`sample-10BT`, already randomly sampled) strictly to `score >= 3.5`.
     """
     return [
         SourceSpec(
@@ -200,7 +249,7 @@ def default_stem_v3_specs(
             max_raw_records=per_source * 12,
             max_kept_records=per_source,
             min_edu_score=3.5,
-            shuffle_buffer_size=shuffle_buffer_size,
+            shuffle_buffer_size=None,
             seed=seed,
             license_name="ODC-By-1.0",
             terms_note="High-score (score >= 3.5) subset; subject to ODC-By 1.0 attribution and Common Crawl Terms of Use",
