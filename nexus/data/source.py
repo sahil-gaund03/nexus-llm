@@ -1,5 +1,6 @@
 """Streaming public corpus acquisition, multi-source interleaving, and local JSONL reader."""
 
+import gc
 import json
 from collections.abc import Iterable, Iterator
 from dataclasses import asdict, dataclass
@@ -62,6 +63,20 @@ def stream_huggingface_dataset(spec: SourceSpec) -> Iterator[dict[str, Any]]:
         kept += 1
         if spec.max_kept_records is not None and kept >= spec.max_kept_records:
             break
+
+
+def stream_sources_sequentially(specs: Iterable[SourceSpec]) -> Iterator[dict[str, Any]]:
+    """Stream multiple SourceSpecs one at a time and collect garbage between sources.
+
+    Keeping only one Hugging Face streaming dataset + shuffle buffer alive at a time
+    prevents OOM kills (exit -9) on 12 GB Colab runtimes.
+    """
+    for spec in specs:
+        print(
+            f"Streaming {spec.dataset_name}:{spec.config_name} (target kept={spec.max_kept_records})..."
+        )
+        yield from stream_huggingface_dataset(spec)
+        gc.collect()
 
 
 def interleave_streams(streams: Iterable[Iterator[dict[str, Any]]]) -> Iterator[dict[str, Any]]:
@@ -132,7 +147,7 @@ def default_edu_mix_specs(
 def default_stem_v3_specs(
     per_source: int = 5_000,
     seed: int = 42,
-    shuffle_buffer_size: int = 5_000,
+    shuffle_buffer_size: int = 500,
 ) -> list[SourceSpec]:
     """Curated STEM/explanatory corpus (`stem-v3`) without Wikipedia entity/band noise.
 

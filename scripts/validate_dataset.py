@@ -1,7 +1,6 @@
 """End-to-end dataset ingestion, cleaning, tokenizer training, sharding, and data-card generation."""
 
 import argparse
-import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -23,8 +22,9 @@ from nexus.data.source import (
     interleave_streams,
     stream_huggingface_dataset,
     stream_jsonl,
+    stream_sources_sequentially,
 )
-from tokenizer.train_tokenizer import load_tokenizer, train_bpe_tokenizer
+from tokenizer.train_tokenizer import load_tokenizer, sha256_file, train_bpe_tokenizer
 
 
 def render_data_card(manifest: dict[str, Any]) -> str:
@@ -150,7 +150,7 @@ def run_pipeline(
         records = interleave_streams(stream_huggingface_dataset(s) for s in specs)
     elif source_type == "stem-v3":
         specs = custom_specs or default_stem_v3_specs(per_source=per_source, seed=seed)
-        records = interleave_streams(stream_huggingface_dataset(s) for s in specs)
+        records = stream_sources_sequentially(specs)
     else:
         raise ValueError(f"Unsupported source_type: {source_type}")
 
@@ -170,7 +170,7 @@ def run_pipeline(
     if leakage != 0:
         raise RuntimeError(f"Train/validation leakage detected: {leakage} overlapping docs")
 
-    train_hash = hashlib.sha256(Path(split_res.train_path).read_bytes()).hexdigest()
+    train_hash = sha256_file(split_res.train_path)
     tok_meta = train_bpe_tokenizer(
         texts=iter_jsonl_texts(split_res.train_path),
         output_dir=tokenizer_dir,
