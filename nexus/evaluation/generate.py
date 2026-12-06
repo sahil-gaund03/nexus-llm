@@ -53,7 +53,7 @@ def generate_tokens(
     top_p: float | None = None,
     repetition_penalty: float = 1.0,
     eos_token_id: int | None = None,
-    fallback_start_id: int = 2,
+    fallback_start_id: int = 3,
     seed: int | None = None,
 ) -> list[int]:
     """Generate continuation token IDs autoregressively from `prompt_ids`.

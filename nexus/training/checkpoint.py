@@ -69,6 +69,7 @@ def save_checkpoint(
     tokenizer_sha256: str = "unrecorded",
     dataset_manifest_hash: str = "unrecorded",
     data_batch_offset: int = 0,
+    scaler_state_dict: dict[str, Any] | None = None,
     is_best: bool = False,
     save_periodic: bool = True,
 ) -> Path:
@@ -81,6 +82,7 @@ def save_checkpoint(
         "model_state_dict": model.state_dict(),
         "optimizer_state_dict": optimizer.state_dict(),
         "scheduler_state_dict": scheduler.state_dict(),
+        "scaler_state_dict": scaler_state_dict,
         "rng_state": capture_rng_state(),
         "model_config": asdict(model_config),
         "training_config": asdict(training_config),
@@ -113,16 +115,19 @@ def load_checkpoint(
     model: torch.nn.Module,
     optimizer: torch.optim.Optimizer | None = None,
     scheduler: torch.optim.lr_scheduler.LRScheduler | None = None,
+    scaler: torch.amp.GradScaler | None = None,
     map_location: str | torch.device = "cpu",
     restore_rng: bool = True,
 ) -> dict[str, Any]:
-    """Load checkpoint into model (and optionally optimizer/scheduler/RNG) for resume or eval."""
+    """Load checkpoint into model (and optionally optimizer/scheduler/scaler/RNG)."""
     ckpt = torch.load(Path(checkpoint_path), map_location=map_location, weights_only=False)
     model.load_state_dict(ckpt["model_state_dict"])
     if optimizer is not None and "optimizer_state_dict" in ckpt:
         optimizer.load_state_dict(ckpt["optimizer_state_dict"])
     if scheduler is not None and "scheduler_state_dict" in ckpt:
         scheduler.load_state_dict(ckpt["scheduler_state_dict"])
+    if scaler is not None and ckpt.get("scaler_state_dict") is not None:
+        scaler.load_state_dict(ckpt["scaler_state_dict"])
     if restore_rng and "rng_state" in ckpt:
         restore_rng_state(ckpt["rng_state"])
     return ckpt

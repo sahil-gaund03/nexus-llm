@@ -17,13 +17,32 @@ from nexus.training.train import resolve_device, train_model
 from tokenizer.train_tokenizer import load_tokenizer
 
 QUALITATIVE_PROMPTS: list[str] = [
+    # Original 6 baseline prompts (for direct comparison across pilot, v1, v2, stem-v3)
     "Photosynthesis is",
     "A computer network is",
     "The water cycle",
     "In mathematics, a prime number",
     "A simple explanation of gravity:",
     "An algorithm is",
+    # Expanded STEM & short-reasoning benchmark (Phase 3 audit suite)
+    "Explain the water cycle.",
+    "Why does ice float on liquid water?",
+    "What is the role of DNA in cells?",
+    "What is the Pythagorean theorem?",
+    "Explain how to find the greatest common divisor of 12 and 18.",
+    "Solve for x: 2x + 5 = 15.",
+    "Explain the difference between RAM and storage.",
+    "How does binary search work?",
+    "If a car travels 60 km per hour for 2.5 hours, how far does it go?",
+    "Why does a plant die if placed in a dark closet for weeks?",
 ]
+
+
+def _distinct_bigram_ratio(token_ids: list[int]) -> float:
+    if len(token_ids) < 2:
+        return 1.0
+    bigrams = list(zip(token_ids[:-1], token_ids[1:], strict=False))
+    return round(len(set(bigrams)) / len(bigrams), 4)
 
 
 def _git_short_hash(repo_root: Path) -> str:
@@ -117,7 +136,7 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
 
     tok = load_tokenizer(args.tokenizer_json)
     eos_id = tok.token_to_id("<|eos|>")
-    bos_id = tok.token_to_id("<|bos|>") or 2
+    fallback_id = eos_id if eos_id is not None else 3
     samples = []
     for prompt in QUALITATIVE_PROMPTS:
         prompt_ids = tok.encode(prompt).ids
@@ -129,7 +148,7 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
             top_k=args.top_k,
             repetition_penalty=args.repetition_penalty,
             eos_token_id=eos_id,
-            fallback_start_id=bos_id,
+            fallback_start_id=fallback_id,
             seed=args.seed,
         )
         samples.append(
@@ -137,6 +156,7 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
                 "prompt": prompt,
                 "completion": tok.decode(gen_ids, skip_special_tokens=True),
                 "generated_token_count": len(gen_ids),
+                "distinct_2": _distinct_bigram_ratio(gen_ids),
             }
         )
 

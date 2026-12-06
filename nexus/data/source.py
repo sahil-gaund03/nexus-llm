@@ -19,6 +19,9 @@ class SourceSpec:
     max_raw_records: int = 1000
     max_kept_records: int | None = None
     min_edu_score: float | None = None
+    exclude_audiences: tuple[str, ...] = ()
+    shuffle_buffer_size: int | None = None
+    seed: int = 42
     license_name: str = "ODC-By-1.0"
     terms_note: str = "Subject to ODC-By 1.0 attribution and Common Crawl Terms of Use"
     dataset_url: str = "https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu"
@@ -30,7 +33,7 @@ class SourceSpec:
 
 
 def stream_huggingface_dataset(spec: SourceSpec) -> Iterator[dict[str, Any]]:
-    """Stream records from Hugging Face Hub with optional score and kept-count caps."""
+    """Stream records from Hugging Face Hub with optional shuffling, filtering, and caps."""
     from datasets import load_dataset
 
     ds = load_dataset(
@@ -40,10 +43,17 @@ def stream_huggingface_dataset(spec: SourceSpec) -> Iterator[dict[str, Any]]:
         revision=spec.revision,
         streaming=True,
     )
+    if spec.shuffle_buffer_size is not None and spec.shuffle_buffer_size > 0:
+        ds = ds.shuffle(seed=spec.seed, buffer_size=spec.shuffle_buffer_size)
+
     kept = 0
     for idx, record in enumerate(ds):
         if idx >= spec.max_raw_records:
             break
+        if spec.exclude_audiences:
+            audience = record.get("audience")
+            if audience is not None and str(audience) in spec.exclude_audiences:
+                continue
         if spec.min_edu_score is not None:
             score = record.get("score")
             if score is not None and float(score) < spec.min_edu_score:
@@ -73,7 +83,7 @@ def default_edu_mix_specs(
     wiki_count: int = 15_000,
     fineweb_kept: int = 15_000,
 ) -> list[SourceSpec]:
-    """Build curated 3-source educational mix (Cosmopedia + Simple Wikipedia + FineWeb-Edu >=3.5)."""
+    """Legacy v2 3-source educational mix (kept for reproducibility)."""
     return [
         SourceSpec(
             dataset_name="HuggingFaceTB/cosmopedia",
@@ -112,6 +122,71 @@ def default_edu_mix_specs(
             max_raw_records=fineweb_kept * 12,
             max_kept_records=fineweb_kept,
             min_edu_score=3.5,
+            license_name="ODC-By-1.0",
+            terms_note="High-score (score >= 3.5) subset; subject to ODC-By 1.0 attribution and Common Crawl Terms of Use",
+            dataset_url="https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu",
+        ),
+    ]
+
+
+def default_stem_v3_specs(
+    per_source: int = 5_000,
+    seed: int = 42,
+    shuffle_buffer_size: int = 5_000,
+) -> list[SourceSpec]:
+    """Curated STEM/explanatory corpus (`stem-v3`) without Wikipedia entity/band noise.
+
+    Excludes `young_children` story-formatted rows from Cosmopedia `openstax`, includes
+    `auto_math_text`, shuffles streams across topic orderings, and filters `FineWeb-Edu`
+    strictly to `score >= 3.5`.
+    """
+    return [
+        SourceSpec(
+            dataset_name="HuggingFaceTB/cosmopedia",
+            config_name="openstax",
+            split="train",
+            max_raw_records=per_source * 3,
+            max_kept_records=per_source,
+            exclude_audiences=("young_children",),
+            shuffle_buffer_size=shuffle_buffer_size,
+            seed=seed,
+            license_name="Apache-2.0",
+            terms_note="Synthetic OpenStax-seeded academic/e-learning modules (excluding young_children)",
+            dataset_url="https://huggingface.co/datasets/HuggingFaceTB/cosmopedia",
+        ),
+        SourceSpec(
+            dataset_name="HuggingFaceTB/cosmopedia",
+            config_name="khanacademy",
+            split="train",
+            max_raw_records=per_source * 2,
+            max_kept_records=per_source,
+            shuffle_buffer_size=shuffle_buffer_size,
+            seed=seed,
+            license_name="Apache-2.0",
+            terms_note="Synthetic KhanAcademy-seeded lessons (shuffled stream)",
+            dataset_url="https://huggingface.co/datasets/HuggingFaceTB/cosmopedia",
+        ),
+        SourceSpec(
+            dataset_name="HuggingFaceTB/cosmopedia",
+            config_name="auto_math_text",
+            split="train",
+            max_raw_records=per_source * 2,
+            max_kept_records=per_source,
+            shuffle_buffer_size=shuffle_buffer_size,
+            seed=seed,
+            license_name="Apache-2.0",
+            terms_note="Synthetic mathematics & logic educational pieces",
+            dataset_url="https://huggingface.co/datasets/HuggingFaceTB/cosmopedia",
+        ),
+        SourceSpec(
+            dataset_name="HuggingFaceFW/fineweb-edu",
+            config_name="sample-10BT",
+            split="train",
+            max_raw_records=per_source * 12,
+            max_kept_records=per_source,
+            min_edu_score=3.5,
+            shuffle_buffer_size=shuffle_buffer_size,
+            seed=seed,
             license_name="ODC-By-1.0",
             terms_note="High-score (score >= 3.5) subset; subject to ODC-By 1.0 attribution and Common Crawl Terms of Use",
             dataset_url="https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu",

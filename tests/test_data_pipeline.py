@@ -11,7 +11,7 @@ from nexus.data.shard import (
     prepare_cleaned_splits,
     write_binary_shards,
 )
-from nexus.data.source import default_edu_mix_specs, interleave_streams
+from nexus.data.source import default_edu_mix_specs, default_stem_v3_specs, interleave_streams
 from scripts.validate_dataset import render_data_card, run_pipeline
 
 
@@ -218,3 +218,67 @@ def test_interleave_streams_and_edu_mix_specs() -> None:
     assert "HuggingFaceTB/cosmopedia" in card
     assert "wikimedia/wikipedia" in card
     assert "HuggingFaceFW/fineweb-edu" in card
+
+
+def test_stem_v3_audience_and_boilerplate_filtering() -> None:
+    cfg = CleanConfig(
+        min_chars=25,
+        exclude_audiences=("young_children",),
+        strip_web_boilerplate=True,
+    )
+    assert clean_record(
+        {"text": "Once upon a time a happy turtle...", "audience": "young_children"}, cfg
+    ) == (None, "excluded_audience")
+
+    cleaned, reason = clean_record(
+        {
+            "text": "Skip to main content\nJoin us on Facebook\nPhotosynthesis converts sunlight into glucose.\nPrivacy Policy",
+            "audience": "college_studnets",
+        },
+        cfg,
+    )
+    assert reason is None
+    assert cleaned == "Photosynthesis converts sunlight into glucose."
+
+    stem_specs = default_stem_v3_specs(per_source=100)
+    assert len(stem_specs) == 4
+    assert all(s.dataset_name != "wikimedia/wikipedia" for s in stem_specs)
+    assert any(s.config_name == "auto_math_text" for s in stem_specs)
+    assert any("young_children" in s.exclude_audiences for s in stem_specs)
+
+    stem_manifest = {
+        "created_utc": "2026-12-06T00:00:00Z",
+        "seed": 42,
+        "val_fraction": 0.05,
+        "source": stem_specs[0].to_metadata(),
+        "sources": [s.to_metadata() for s in stem_specs],
+        "cleaning": {
+            "min_chars": 200,
+            "max_chars": 50000,
+            "max_control_ratio": 0.01,
+            "require_language": "en",
+            "exclude_audiences": ["young_children"],
+            "strip_web_boilerplate": True,
+        },
+        "split": {
+            "raw_seen": 100,
+            "kept_total": 80,
+            "duplicates_dropped": 0,
+            "rejection_counts": {},
+            "train_docs": 76,
+            "val_docs": 4,
+        },
+        "leakage_overlap_count": 0,
+        "tokenizer": {
+            "algorithm": "byte_level_bpe",
+            "library": "tokenizers",
+            "library_version": "0.22.2",
+            "vocab_size": 350,
+            "target_vocab_size": 350,
+            "tokenizer_sha256": "abc",
+        },
+        "shards": {"train": {"total_tokens": 1000}, "val": {"total_tokens": 100}},
+    }
+    card = render_data_card(stem_manifest)
+    assert "wikimedia/wikipedia" not in card
+    assert "Cosmopedia" in card and "FineWeb-Edu" in card

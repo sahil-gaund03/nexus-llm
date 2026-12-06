@@ -106,6 +106,7 @@ def train_model(
             model=model,
             optimizer=optimizer,
             scheduler=scheduler,
+            scaler=scaler if use_scaler else None,
             map_location=device,
             restore_rng=True,
         )
@@ -233,6 +234,7 @@ def train_model(
                     tokenizer_sha256=tokenizer_sha256,
                     dataset_manifest_hash=dataset_manifest_hash,
                     data_batch_offset=data_batch_offset,
+                    scaler_state_dict=scaler.state_dict() if use_scaler else None,
                     is_best=is_best,
                     save_periodic=is_ckpt_step,
                 )
@@ -249,6 +251,7 @@ def train_model(
             tokenizer_sha256=tokenizer_sha256,
             dataset_manifest_hash=dataset_manifest_hash,
             data_batch_offset=data_batch_offset,
+            scaler_state_dict=scaler.state_dict() if use_scaler else None,
             is_best=False,
             save_periodic=True,
         )

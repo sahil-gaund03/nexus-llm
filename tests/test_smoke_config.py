@@ -27,7 +27,13 @@ def test_model_configs_valid(filename: str) -> None:
 
 @pytest.mark.parametrize(
     "filename",
-    ["training_smoke.yaml", "training_pilot.yaml", "training_main.yaml"],
+    [
+        "training_smoke.yaml",
+        "training_pilot.yaml",
+        "training_main.yaml",
+        "training_main_v2.yaml",
+        "training_20m_pilot.yaml",
+    ],
 )
 def test_training_configs_valid(filename: str) -> None:
     cfg = load_training_config(REPO_ROOT / "configs" / filename)

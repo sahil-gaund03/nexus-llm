@@ -169,6 +169,7 @@ def test_run_training_cli_end_to_end(tmp_path: Path) -> None:
     report = json.loads(report_path.read_text(encoding="utf-8"))
     assert report["global_step"] == 4
     assert len(report["qualitative_samples"]) == len(QUALITATIVE_PROMPTS)
+    assert all("distinct_2" in s for s in report["qualitative_samples"])
     assert report["validation"]["num_tokens"] > 0
 
 

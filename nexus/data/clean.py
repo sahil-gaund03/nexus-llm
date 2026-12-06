@@ -5,6 +5,20 @@ from dataclasses import dataclass
 
 _MULTI_NEWLINE_RE = re.compile(r"\n{3,}")
 _LINE_WS_RE = re.compile(r"[ \t]+\n")
+_BOILERPLATE_LINE_RE = re.compile(
+    r"^\s*(?:"
+    r"skip to (?:main )?content|"
+    r"join us on (?:facebook|twitter|instagram|linkedin)|"
+    r"follow us on (?:facebook|twitter|instagram|youtube)|"
+    r"subscribe to our newsletter|"
+    r"(?:privacy|cookie) policy|"
+    r"terms (?:and conditions|of use)|"
+    r"all rights reserved\.?|"
+    r"share this (?:article|page|post)|"
+    r"menu\s*\|\s*search"
+    r")\s*$",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -16,11 +30,18 @@ class CleanConfig:
     max_control_ratio: float = 0.01
     require_language: str | None = "en"
     min_edu_score: float | None = None
+    exclude_audiences: tuple[str, ...] = ()
+    strip_web_boilerplate: bool = False
 
 
-def normalize_text(text: str) -> str:
-    """Normalize line endings and excessive blank lines without altering meaning."""
+def normalize_text(text: str, strip_boilerplate: bool = False) -> str:
+    """Normalize line endings, excessive blank lines, and optional web nav boilerplate."""
     normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    if strip_boilerplate:
+        lines = [
+            line for line in normalized.split("\n") if not _BOILERPLATE_LINE_RE.match(line.strip())
+        ]
+        normalized = "\n".join(lines)
     normalized = _LINE_WS_RE.sub("\n", normalized)
     normalized = _MULTI_NEWLINE_RE.sub("\n\n", normalized)
     return normalized.strip()
@@ -52,12 +73,17 @@ def clean_record(
         if lang is not None and lang != cfg.require_language:
             return None, "wrong_language"
 
+    if cfg.exclude_audiences:
+        audience = record.get("audience")
+        if audience is not None and str(audience) in cfg.exclude_audiences:
+            return None, "excluded_audience"
+
     if cfg.min_edu_score is not None:
         score = record.get("score")
         if score is not None and float(score) < cfg.min_edu_score:
             return None, "low_edu_score"
 
-    text = normalize_text(raw_text)
+    text = normalize_text(raw_text, strip_boilerplate=cfg.strip_web_boilerplate)
     if len(text) < cfg.min_chars:
         return None, "too_short"
     if len(text) > cfg.max_chars:
