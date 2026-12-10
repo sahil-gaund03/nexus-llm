@@ -4,6 +4,7 @@ import json
 import math
 import random
 import time
+from collections import deque
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -115,7 +116,33 @@ def train_model(
         data_batch_offset = int(ckpt.get("data_batch_offset", 0))
         best_val_loss = float(ckpt.get("best_val_loss", float("inf")))
     elif init_from is not None and Path(init_from).is_file():
-        load_checkpoint(init_from, model=model, map_location=device, restore_rng=False)
+        init_ckpt = load_checkpoint(init_from, model=model, map_location=device, restore_rng=False)
+        init_tok = init_ckpt.get("tokenizer_sha256")
+        if (
+            tokenizer_sha256 != "unrecorded"
+            and init_tok not in (None, "unrecorded")
+            and init_tok != tokenizer_sha256
+        ):
+            raise ValueError(
+                f"init_from tokenizer_sha256 ({init_tok}) does not match SFT tokenizer ({tokenizer_sha256})"
+            )
+        init_cfg = init_ckpt.get("model_config")
+        if isinstance(init_cfg, dict):
+            arch_keys = (
+                "vocab_size",
+                "context_length",
+                "n_layers",
+                "n_heads",
+                "d_model",
+                "d_ff",
+                "weight_tying",
+            )
+            for key in arch_keys:
+                if key in init_cfg and getattr(model_config, key) != init_cfg[key]:
+                    raise ValueError(
+                        f"init_from model_config mismatch on {key}: "
+                        f"{init_cfg[key]} vs {getattr(model_config, key)}"
+                    )
 
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
@@ -129,6 +156,7 @@ def train_model(
             next(batch_iter)
     grad_accum = training_config.gradient_accumulation_steps
     last_train_loss: float | None = None
+    recent_losses: deque[float] = deque(maxlen=50)
     last_val_metrics: dict[str, Any] | None = None
 
     model.train()
@@ -186,6 +214,8 @@ def train_model(
 
             global_step += 1
             last_train_loss = accum_loss
+            recent_losses.append(accum_loss)
+            ema50 = sum(recent_losses) / len(recent_losses)
             step_elapsed = max(1e-6, time.perf_counter() - step_t0)
             current_lr = float(optimizer.param_groups[0]["lr"])
 
@@ -193,17 +223,19 @@ def train_model(
                 global_step % training_config.log_interval == 0
                 or global_step == training_config.max_steps
             ):
-                logger.log(
-                    {
-                        "type": "train",
-                        "step": global_step,
-                        "loss": round(accum_loss, 6),
-                        "lr": current_lr,
-                        "tokens_per_sec": round(tokens_this_step / step_elapsed, 2),
-                        "elapsed_sec": round(time.perf_counter() - start_time, 3),
-                        "peak_cuda_mb": peak_cuda_memory_mb(),
-                    }
-                )
+                log_payload: dict[str, Any] = {
+                    "type": "train",
+                    "step": global_step,
+                    "loss": round(accum_loss, 6),
+                    "loss_ema50": round(ema50, 6),
+                    "lr": current_lr,
+                    "tokens_per_sec": round(tokens_this_step / step_elapsed, 2),
+                    "elapsed_sec": round(time.perf_counter() - start_time, 3),
+                    "peak_cuda_mb": peak_cuda_memory_mb(),
+                }
+                if use_scaler:
+                    log_payload["grad_scale"] = float(scaler.get_scale())
+                logger.log(log_payload)
 
             is_eval_step = val_loader is not None and (
                 global_step % training_config.eval_interval == 0
@@ -272,6 +304,9 @@ def train_model(
         "parameter_count": model.count_parameters(),
         "global_step": global_step,
         "last_train_loss": last_train_loss,
+        "last_train_loss_ema50": (
+            round(sum(recent_losses) / len(recent_losses), 6) if recent_losses else None
+        ),
         "best_val_loss": best_val_loss if math.isfinite(best_val_loss) else None,
         "last_val_metrics": last_val_metrics,
         "peak_cuda_mb": peak_cuda_memory_mb(),

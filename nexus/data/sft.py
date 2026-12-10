@@ -1,9 +1,9 @@
 """Educational Q&A Supervised Fine-Tuning (SFT) curation and loss-masked dataset."""
 
 import json
+import random
 import re
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -15,23 +15,26 @@ from nexus.data.clean import normalize_text
 from nexus.data.deduplicate import ExactDeduplicator, text_digest
 from nexus.data.shard import assign_split
 from nexus.data.source import SourceSpec, release_stream_memory
-from tokenizer.train_tokenizer import sha256_file
+from nexus.retrieval import BM25PassageRetriever, snap_to_sentence_limit
+from tokenizer.train_tokenizer import load_tokenizer, sha256_file
 
 _CALC_TAG_RE = re.compile(r"<<[^<>]*>>")
 _GSM8K_FINAL_RE = re.compile(r"\n*####\s*(.+)$")
+_CODE_FENCE_OPEN_RE = re.compile(r"```[a-zA-Z0-9_+-]*\n?")
+_FILLER_PREFIX_RE = re.compile(
+    r"^(?:sure|certainly|of course|great question|absolutely)[!,.: ]+",
+    re.IGNORECASE,
+)
+_WORD_RE = re.compile(r"[a-z0-9]+")
 _SFT_SMOLTALK_CATEGORIES = frozenset({"information-seeking", "reasoning", "math", "data-analysis"})
 
 
-@dataclass(frozen=True)
-class SFTBuildResult:
-    """Summary metrics for prepared Stage-2 SFT train/val JSONL datasets."""
-
-    train_examples: int
-    val_examples: int
-    duplicates_dropped: int
-    rejected: dict[str, int]
-    train_path: str
-    val_path: str
+def format_sft_prompt(question: str, context: str | None = None) -> str:
+    """Build a seam-invariant SFT prompt matching ByteLevel(add_prefix_space=False)."""
+    q_clean = question.strip()
+    if context is not None and context.strip():
+        return f"Context: {context.strip()}\nQuestion: {q_clean}\nAnswer:"
+    return f"Question: {q_clean}\nAnswer:"
 
 
 def clean_gsm8k_answer(text: str) -> str:
@@ -41,19 +44,57 @@ def clean_gsm8k_answer(text: str) -> str:
     return normalize_text(cleaned, strip_boilerplate=False)
 
 
+def _strip_code_fences(text: str) -> str:
+    stripped = _CODE_FENCE_OPEN_RE.sub("", text).replace("```", "")
+    return stripped
+
+
+def _strip_filler_prefix(text: str) -> str:
+    cleaned = _FILLER_PREFIX_RE.sub("", text).strip()
+    return cleaned[0].upper() + cleaned[1:] if len(cleaned) > 1 else cleaned
+
+
+def _normalized_words(text: str) -> set[str]:
+    return set(_WORD_RE.findall(text.lower()))
+
+
+def _is_decontaminated(
+    question: str,
+    eval_prompts: list[tuple[str, set[str]]],
+    jaccard_threshold: float = 0.70,
+) -> bool:
+    """Return True if `question` stays clear of held-out eval prompts."""
+    q_norm = " ".join(_WORD_RE.findall(question.lower()))
+    q_words = set(q_norm.split())
+    if not q_words:
+        return False
+    for norm_ref, ref_words in eval_prompts:
+        if not ref_words:
+            continue
+        if len(norm_ref) >= 12 and norm_ref in q_norm:
+            return True
+        inter = len(q_words & ref_words)
+        if inter == 0:
+            continue
+        union = len(q_words | ref_words)
+        if union > 0 and (inter / union) >= jaccard_threshold:
+            return True
+    return False
+
+
 def extract_qa_pair(
     record: dict[str, Any],
     source_kind: str,
-    max_prompt_chars: int = 400,
-    max_response_chars: int = 1400,
-) -> tuple[str, str] | None:
-    """Extract and validate `(prompt, response)` for concise educational Q&A SFT."""
+    max_prompt_chars: int = 380,
+    max_response_chars: int = 1150,
+) -> tuple[str, str, str] | None:
+    """Extract and validate `(question_key, formatted_prompt, formatted_response)`."""
     if source_kind == "smoltalk":
         quality = record.get("quality")
-        if quality is not None and str(quality) not in {"good", "very_good"}:
+        if quality is None or str(quality) not in {"good", "very_good"}:
             return None
         category = record.get("category")
-        if category is not None and str(category) not in _SFT_SMOLTALK_CATEGORIES:
+        if category is None or str(category) not in _SFT_SMOLTALK_CATEGORIES:
             return None
 
         messages = record.get("messages")
@@ -70,8 +111,8 @@ def extract_qa_pair(
         if not isinstance(q_raw, str) or not isinstance(a_raw, str):
             return None
 
-        q = normalize_text(q_raw, strip_boilerplate=True)
-        a = normalize_text(a_raw, strip_boilerplate=True)
+        q = normalize_text(_strip_code_fences(q_raw), strip_boilerplate=True)
+        a = _strip_filler_prefix(normalize_text(_strip_code_fences(a_raw), strip_boilerplate=True))
     elif source_kind == "gsm8k":
         q_raw = record.get("question")
         a_raw = record.get("answer")
@@ -84,21 +125,39 @@ def extract_qa_pair(
 
     if len(q) < 10 or len(q) > max_prompt_chars:
         return None
-    if len(a) < 25 or len(a) > max_response_chars:
+    if len(a) < 20 or len(a) > max_response_chars:
         return None
-    if "```" in q or "```" in a:
-        return None
-    return f"{q}\n\n", a
+    return q, format_sft_prompt(q), f" {a}"
 
 
-def _stream_hf_records(dataset_name: str, config_name: str | None, split: str) -> Iterator[dict]:
+def _stream_hf_records(
+    dataset_name: str,
+    config_name: str | None,
+    split: str,
+    shuffle_buffer_size: int = 0,
+    seed: int = 42,
+) -> Iterator[dict]:
     from datasets import load_dataset
 
     ds = load_dataset(dataset_name, name=config_name, split=split, streaming=True)
+    rng = random.Random(seed) if shuffle_buffer_size > 0 else None
+    buf: list[dict] = []
     try:
         for row in ds:
-            yield dict(row)
+            item = dict(row)
+            if rng is None:
+                yield item
+            elif len(buf) < shuffle_buffer_size:
+                buf.append(item)
+            else:
+                idx = rng.randrange(shuffle_buffer_size)
+                yield buf[idx]
+                buf[idx] = item
+        if rng is not None and buf:
+            rng.shuffle(buf)
+            yield from buf
     finally:
+        buf.clear()
         del ds
         release_stream_memory()
 
@@ -109,23 +168,39 @@ def build_sft_corpus(
     tokenizer_sha256: str,
     replay_jsonl: str | Path | None = None,
     smoltalk_target: int = 12_000,
-    gsm8k_target: int = 7_500,
-    replay_target: int = 3_500,
+    gsm8k_target: int = 7_000,
+    replay_target: int = 1_200,
     seed: int = 42,
     val_fraction: float = 0.05,
+    context_length: int = 512,
+    encode_fn: Any | None = None,
+    decontaminate_prompts: Iterable[str] = (),
+    grounded_fraction: float = 0.20,
     custom_streams: Iterable[tuple[str, Iterable[dict[str, Any]], int]] | None = None,
 ) -> dict[str, Any]:
-    """Curate, deduplicate, and split permissive educational Q&A pairs + STEM replay."""
+    """Curate leak-free, token-budgeted educational Q&A pairs + complete-sentence STEM replay."""
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
     train_path = out / "sft_train.jsonl"
     val_path = out / "sft_val.jsonl"
 
-    dedup = ExactDeduplicator(normalize_whitespace=True)
+    prompt_dedup = ExactDeduplicator(normalize_whitespace=True)
+    eval_ref = [
+        (" ".join(_WORD_RE.findall(p.lower())), _normalized_words(p)) for p in decontaminate_prompts
+    ]
+    retriever: BM25PassageRetriever | None = None
+    if replay_jsonl is not None and Path(replay_jsonl).is_file() and grounded_fraction > 0.0:
+        retriever = BM25PassageRetriever.from_jsonl(replay_jsonl, max_docs=15_000)
+
     rejected: dict[str, int] = {}
     counts: dict[str, int] = {}
+    grounded_count = 0
+    decontaminated_count = 0
+    overlong_skipped = 0
     train_n = 0
     val_n = 0
+    rng = random.Random(seed)
+    max_total_tokens = context_length + 1
 
     if custom_streams is not None:
         streams = list(custom_streams)
@@ -133,10 +208,22 @@ def build_sft_corpus(
         streams = [
             (
                 "smoltalk",
-                _stream_hf_records("HuggingFaceTB/smoltalk", "smol-magpie-ultra", "train"),
+                _stream_hf_records(
+                    "HuggingFaceTB/smoltalk",
+                    "smol-magpie-ultra",
+                    "train",
+                    shuffle_buffer_size=500,
+                    seed=seed,
+                ),
                 smoltalk_target,
             ),
-            ("gsm8k", _stream_hf_records("openai/gsm8k", "main", "train"), gsm8k_target),
+            (
+                "gsm8k",
+                _stream_hf_records(
+                    "openai/gsm8k", "main", "train", shuffle_buffer_size=0, seed=seed
+                ),
+                gsm8k_target,
+            ),
         ]
 
     with (
@@ -147,18 +234,43 @@ def build_sft_corpus(
             print(f"Streaming SFT source={kind} (target={target})...", flush=True)
             kept = 0
             for raw_idx, rec in enumerate(rows):
-                if kind == "smoltalk" and raw_idx >= target * 12:
+                if kind == "smoltalk" and raw_idx >= target * 25:
                     break
-                pair = extract_qa_pair(rec, kind)
-                if pair is None:
+                extracted = extract_qa_pair(rec, kind)
+                if extracted is None:
                     rejected[kind] = rejected.get(kind, 0) + 1
                     continue
-                prompt, response = pair
-                joined = f"{prompt}{response}"
-                if dedup.is_duplicate(joined):
+                q_key, prompt, response = extracted
+
+                if eval_ref and _is_decontaminated(q_key, eval_ref):
+                    decontaminated_count += 1
                     continue
-                digest_hex = text_digest(joined).hex()
-                split = assign_split(digest_hex, seed=seed, val_fraction=val_fraction)
+                if prompt_dedup.is_duplicate(q_key):
+                    continue
+
+                if (
+                    kind == "smoltalk"
+                    and retriever is not None
+                    and rng.random() < grounded_fraction
+                ):
+                    hits = retriever.query(q_key, top_k=1, min_matched_terms=3)
+                    if hits and hits[0].score >= 8.0:
+                        candidate_prompt = format_sft_prompt(q_key, context=hits[0].text)
+                        if encode_fn is None or (
+                            len(encode_fn(candidate_prompt)) + len(encode_fn(response)) + 1
+                            <= max_total_tokens
+                        ):
+                            prompt = candidate_prompt
+                            grounded_count += 1
+
+                if encode_fn is not None:
+                    tok_total = len(encode_fn(prompt)) + len(encode_fn(response)) + 1
+                    if tok_total > max_total_tokens:
+                        overlong_skipped += 1
+                        continue
+
+                # Split strictly by normalized question key so identical prompts never cross splits.
+                split = assign_split(text_digest(q_key).hex(), seed=seed, val_fraction=val_fraction)
                 line = (
                     json.dumps(
                         {"prompt": prompt, "response": response, "source": kind},
@@ -176,8 +288,14 @@ def build_sft_corpus(
                 if kept >= target:
                     break
             counts[kind] = kept
+            if kept < target:
+                print(
+                    f"WARNING: SFT source={kind} yielded {kept} < target={target}",
+                    flush=True,
+                )
             release_stream_memory()
 
+        # Route Stage-1 train replay strictly to sft_train.jsonl (never into sft_val.jsonl).
         if replay_jsonl is not None and Path(replay_jsonl).is_file() and replay_target > 0:
             replay_kept = 0
             with Path(replay_jsonl).open("r", encoding="utf-8") as f_rep:
@@ -188,11 +306,15 @@ def build_sft_corpus(
                     if not stripped:
                         continue
                     text = json.loads(stripped).get("text", "")
-                    snippet = normalize_text(text[:1600], strip_boilerplate=True)
-                    if len(snippet) < 100 or dedup.is_duplicate(snippet):
+                    snippet = snap_to_sentence_limit(
+                        normalize_text(text, strip_boilerplate=True),
+                        max_chars=900,
+                    )
+                    if len(snippet) < 120 or prompt_dedup.is_duplicate(snippet):
                         continue
-                    digest_hex = text_digest(snippet).hex()
-                    split = assign_split(digest_hex, seed=seed, val_fraction=val_fraction)
+                    if encode_fn is not None and (len(encode_fn(snippet)) + 1) > max_total_tokens:
+                        overlong_skipped += 1
+                        continue
                     out_line = (
                         json.dumps(
                             {"prompt": "", "response": snippet, "source": "stem_replay"},
@@ -200,17 +322,15 @@ def build_sft_corpus(
                         )
                         + "\n"
                     )
-                    if split == "val":
-                        f_val.write(out_line)
-                        val_n += 1
-                    else:
-                        f_train.write(out_line)
-                        train_n += 1
+                    f_train.write(out_line)
+                    train_n += 1
                     replay_kept += 1
             counts["stem_replay"] = replay_kept
 
     print(
-        f"SFT build complete: train={train_n}, val={val_n}, counts={counts}",
+        f"SFT build complete: train={train_n}, val={val_n}, counts={counts}, "
+        f"grounded={grounded_count}, overlong_skipped={overlong_skipped}, "
+        f"decontaminated={decontaminated_count}",
         flush=True,
     )
     sources_meta = [
@@ -220,7 +340,7 @@ def build_sft_corpus(
             split="train",
             max_kept_records=counts.get("smoltalk", 0),
             license_name="Apache-2.0",
-            terms_note="Filtered to educational STEM/reasoning/math categories <=1800 chars",
+            terms_note="Strict good/very_good educational STEM/reasoning/math <=512 tokens",
             dataset_url="https://huggingface.co/datasets/HuggingFaceTB/smoltalk",
         ).to_metadata(),
         SourceSpec(
@@ -232,15 +352,29 @@ def build_sft_corpus(
             terms_note="Grade-school math word problems with normalized step-by-step solutions",
             dataset_url="https://huggingface.co/datasets/openai/gsm8k",
         ).to_metadata(),
+        SourceSpec(
+            dataset_name="local:stem_v3_main_replay",
+            config_name="train_only",
+            split="train",
+            max_kept_records=counts.get("stem_replay", 0),
+            license_name="Apache-2.0 / ODC-By-1.0",
+            terms_note="Sentence-aligned Stage-1 STEM replay routed strictly to sft_train.jsonl",
+            dataset_url="https://huggingface.co/datasets/HuggingFaceTB/cosmopedia",
+        ).to_metadata(),
     ]
     manifest = {
         "created_utc": datetime.now(UTC).isoformat(),
         "seed": seed,
         "val_fraction": val_fraction,
+        "context_length": context_length,
+        "prompt_template": "Question: {question}\\nAnswer:",
         "sources": sources_meta,
         "counts": counts,
+        "grounded_examples": grounded_count,
         "rejected": rejected,
-        "duplicates_dropped": dedup.duplicates_dropped,
+        "overlong_skipped": overlong_skipped,
+        "decontaminated_dropped": decontaminated_count,
+        "duplicates_dropped": prompt_dedup.duplicates_dropped,
         "tokenizer": {
             "tokenizer_sha256": tokenizer_sha256,
             "corpus_manifest_hash": sha256_file(train_path),
@@ -258,6 +392,12 @@ def build_sft_corpus(
     return manifest
 
 
+def encode_with_tokenizer_json(tokenizer_json: str | Path) -> Any:
+    """Return a fast encode(text) -> list[int] callable from `tokenizer.json`."""
+    tok = load_tokenizer(tokenizer_json)
+    return lambda text: tok.encode(text).ids
+
+
 class SFTDataset(Dataset):
     """Fixed-length padded SFT examples with prompt and pad targets masked to -100."""
 
@@ -269,10 +409,14 @@ class SFTDataset(Dataset):
         eos_token_id: int,
         pad_token_id: int = 0,
         ignore_index: int = -100,
+        drop_truncated: bool = True,
     ) -> None:
         self.context_length = context_length
         self.ignore_index = ignore_index
         self.samples: list[tuple[torch.Tensor, torch.Tensor]] = []
+        self.sources: list[str] = []
+        self.dropped_overlong = 0
+        self.skipped_short = 0
 
         span = context_length + 1
         with Path(jsonl_path).open("r", encoding="utf-8") as f:
@@ -284,15 +428,19 @@ class SFTDataset(Dataset):
                 prompt_ids = list(encode_fn(row.get("prompt", "")))
                 resp_ids = list(encode_fn(row["response"])) + [eos_token_id]
 
-                # Reserve room for response tokens (up to 16 tokens on normal contexts).
-                reserve_resp = min(16, max(2, span // 2))
-                max_prompt = max(0, span - reserve_resp)
-                if len(prompt_ids) > max_prompt:
-                    prompt_ids = prompt_ids[:max_prompt]
+                if len(prompt_ids) + len(resp_ids) > span:
+                    if drop_truncated:
+                        self.dropped_overlong += 1
+                        continue
+                    reserve_resp = min(16, max(2, span // 2))
+                    max_prompt = max(0, span - reserve_resp)
+                    if len(prompt_ids) > max_prompt:
+                        prompt_ids = prompt_ids[:max_prompt]
 
                 full = (prompt_ids + resp_ids)[:span]
                 valid_len = len(full)
                 if valid_len <= len(prompt_ids) + 1:
+                    self.skipped_short += 1
                     continue
 
                 padded = full + [pad_token_id] * (span - valid_len)
@@ -300,14 +448,13 @@ class SFTDataset(Dataset):
                 input_ids = seq[:-1]
                 targets = seq[1:].clone()
 
-                # First supervised target is targets[len(prompt_ids) - 1] == resp_ids[0].
                 if len(prompt_ids) > 1:
                     targets[: len(prompt_ids) - 1] = ignore_index
-                # Mask pad predictions after the final valid target at index valid_len - 2.
                 if valid_len - 1 < context_length:
                     targets[valid_len - 1 :] = ignore_index
 
                 self.samples.append((input_ids, targets))
+                self.sources.append(str(row.get("source", "unknown")))
 
     def __len__(self) -> int:
         return len(self.samples)

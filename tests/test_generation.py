@@ -66,7 +66,7 @@ def test_perplexity_guards() -> None:
     assert compute_perplexity(800.0) is None
 
 
-def test_repetition_penalty_discourages_prompt_tokens() -> None:
+def test_repetition_penalty_scopes_generated_vs_all() -> None:
     model = _gen_model(dropout=0.0)
     with torch.no_grad():
         # Set tied/untied output logits cleanly so token 5 is slightly higher than token 6.
@@ -75,12 +75,25 @@ def test_repetition_penalty_discourages_prompt_tokens() -> None:
         model.lm_head.weight[5].fill_(2.0)
         model.lm_head.weight[6].fill_(1.5)
 
-    no_pen = generate_tokens(model, [5], max_new_tokens=1, temperature=0.0, repetition_penalty=1.0)
-    with_pen = generate_tokens(
-        model, [5], max_new_tokens=1, temperature=0.0, repetition_penalty=2.0
+    # Default penalty_scope="generated" does not penalize prompt token 5 on step 1,
+    # then penalizes generated token 5 on step 2 -> [5, 6].
+    gen_scope = generate_tokens(
+        model, [5], max_new_tokens=2, temperature=0.0, repetition_penalty=2.0
     )
-    assert no_pen == [5]
-    assert with_pen == [6]
+    assert gen_scope == [5, 6]
+
+    # Legacy penalty_scope="all" penalizes prompt token 5 immediately on step 1 -> [6].
+    all_scope = generate_tokens(
+        model,
+        [5],
+        max_new_tokens=1,
+        temperature=0.0,
+        repetition_penalty=2.0,
+        penalty_scope="all",
+    )
+    assert all_scope == [6]
 
     with pytest.raises(ValueError, match="repetition_penalty"):
         generate_tokens(model, [5], max_new_tokens=1, repetition_penalty=0.9)
+    with pytest.raises(ValueError, match="penalty_scope"):
+        generate_tokens(model, [5], max_new_tokens=1, penalty_scope="invalid")

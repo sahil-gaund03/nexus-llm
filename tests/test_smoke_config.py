@@ -35,6 +35,7 @@ def test_model_configs_valid(filename: str) -> None:
         "training_20m_pilot.yaml",
         "training_20m_main.yaml",
         "training_20m_sft.yaml",
+        "training_20m_sft_v3.yaml",
     ],
 )
 def test_training_configs_valid(filename: str) -> None:

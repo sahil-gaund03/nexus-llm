@@ -34,7 +34,7 @@ def _filter_top_p(logits: torch.Tensor, top_p: float) -> torch.Tensor:
 def _apply_repetition_penalty(
     logits: torch.Tensor, seen_ids: torch.Tensor, penalty: float
 ) -> torch.Tensor:
-    if penalty == 1.0:
+    if penalty == 1.0 or seen_ids.numel() == 0:
         return logits
     penalized = logits.clone()
     unique_ids = torch.unique(seen_ids)
@@ -52,6 +52,7 @@ def generate_tokens(
     top_k: int | None = None,
     top_p: float | None = None,
     repetition_penalty: float = 1.0,
+    penalty_scope: str = "generated",
     eos_token_id: int | None = None,
     fallback_start_id: int = 3,
     seed: int | None = None,
@@ -65,6 +66,8 @@ def generate_tokens(
         raise ValueError(f"max_new_tokens must be >= 0, got {max_new_tokens}")
     if repetition_penalty < 1.0:
         raise ValueError(f"repetition_penalty must be >= 1.0, got {repetition_penalty}")
+    if penalty_scope not in {"generated", "all"}:
+        raise ValueError(f"penalty_scope must be 'generated' or 'all', got {penalty_scope!r}")
 
     was_training = model.training
     model.eval()
@@ -85,8 +88,13 @@ def generate_tokens(
         for _ in range(max_new_tokens):
             idx_cond = idx[:, -context_length:]
             logits, _ = model(idx_cond)
+            if penalty_scope == "generated":
+                gen_span = min(len(generated), context_length)
+                seen_ids = idx[:, -gen_span:] if gen_span > 0 else idx[:, :0]
+            else:
+                seen_ids = idx_cond
             next_logits = _apply_repetition_penalty(
-                logits[:, -1, :], idx_cond, repetition_penalty
+                logits[:, -1, :], seen_ids, repetition_penalty
             )  # (1, vocab_size)
 
             if temperature <= 0.0:
