@@ -1,0 +1,514 @@
+{
+  "benchmark_version": "stage6a_v2",
+  "description": "Fixed read-only diagnostic benchmark for NEXUS-LLM Milestone 6A across 5 Q&A/instruction domains (Mode A Closed-book vs Mode B Relevant-Context-Assisted) plus Stage-1 continuation probes. Relevance terms exclude question-echo tokens.",
+  "domains": [
+    "math",
+    "science",
+    "computer_science",
+    "general_knowledge",
+    "instruction_following"
+  ],
+  "qa_items": [
+    {
+      "id": "math_01",
+      "domain": "math",
+      "source": "repo:SFT_QA_PROMPTS",
+      "question": "Solve for x: 2x + 5 = 15.",
+      "reference_context": "To solve a two-step linear equation like ax + b = c, first subtract b from both sides to isolate ax, then divide both sides by a to find x.",
+      "exact_answer": "5",
+      "exact_answer_type": "numeric",
+      "key_concepts": [
+        ["2x\\s*=\\s*10", "15\\s*-\\s*5\\s*=\\s*10", "subtract\\s+5"],
+        ["(?<![a-z0-9])x\\s*=\\s*5\\b", "final answer\\s*:\\s*5\\b"]
+      ],
+      "relevance_terms": ["subtract", "divide", "isolate", "equation", "10", "2x"],
+      "forbidden_errors": ["(?<![a-z0-9])x\\s*=\\s*15\\b", "\\b5/2\\b", "\\b2\\.5\\b", "(?<![a-z0-9])x\\s*=\\s*10\\b", "(?<![a-z0-9])x\\s*=\\s*20\\b"]
+    },
+    {
+      "id": "math_02",
+      "domain": "math",
+      "source": "repo:SFT_QA_PROMPTS",
+      "question": "If a car travels 60 km per hour for 2.5 hours, how far does it go?",
+      "reference_context": "Distance equals speed multiplied by time: distance = speed * time.",
+      "exact_answer": "150",
+      "exact_answer_type": "numeric",
+      "key_concepts": [
+        ["60\\s*(?:\\*|x|×|times)\\s*2\\.5", "distance\\s*=\\s*speed", "120\\s*\\+\\s*30"],
+        ["\\b150\\b"]
+      ],
+      "relevance_terms": ["distance", "speed", "time", "multiply", "multiplied", "150"],
+      "forbidden_errors": ["\\b24\\b", "120 km total", "\\b300\\b"]
+    },
+    {
+      "id": "math_03",
+      "domain": "math",
+      "source": "repo:SFT_QA_PROMPTS",
+      "question": "Explain how to find the greatest common divisor of 12 and 18.",
+      "reference_context": "The factors of 12 are 1, 2, 3, 4, 6, and 12. The factors of 18 are 1, 2, 3, 6, 9, and 18. The greatest common divisor (GCD) is the largest factor shared by both numbers.",
+      "exact_answer": "6",
+      "exact_answer_type": "numeric",
+      "key_concepts": [
+        ["factor", "prime factorization", "euclidean", "shared"],
+        ["\\b6\\b"]
+      ],
+      "relevance_terms": ["factor", "factors", "prime", "largest", "shared", "euclidean", "6"],
+      "forbidden_errors": ["gcd is 12", "gcd is 18", "gcd is 36", "gcd is 2"]
+    },
+    {
+      "id": "math_04",
+      "domain": "math",
+      "source": "repo:SFT_QA_PROMPTS",
+      "question": "What is the Pythagorean theorem?",
+      "reference_context": "In Euclidean geometry, for any right triangle with legs of length a and b and hypotenuse of length c, the Pythagorean theorem states that a^2 + b^2 = c^2.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["right[- ]angled?\\s+triangle", "right\\s+triangle"],
+        ["hypotenuse", "\\bc\\^?2\\b", "longest side"],
+        ["a\\^?2\\s*\\+\\s*b\\^?2\\s*=\\s*c\\^?2", "squared.*plus.*squared.*equals", "sum of the squares"]
+      ],
+      "relevance_terms": ["triangle", "right", "hypotenuse", "square", "squared", "legs"],
+      "forbidden_errors": ["a \\+ b = c", "pi r"]
+    },
+    {
+      "id": "math_05",
+      "domain": "math",
+      "source": "canonical:gsm8k_style",
+      "question": "A bakery sells boxes of 6 muffins. If Maria buys 4 boxes and gives away 5 muffins, how many muffins does she have left?",
+      "reference_context": "First multiply the number of boxes by the muffins per box to find the total bought, then subtract the muffins given away.",
+      "exact_answer": "19",
+      "exact_answer_type": "numeric",
+      "key_concepts": [
+        ["\\b24\\b", "4\\s*(?:\\*|x|×)\\s*6"],
+        ["\\b19\\b"]
+      ],
+      "relevance_terms": ["multiply", "total", "24", "subtract", "19"],
+      "forbidden_errors": ["\\b29\\b", "\\b14\\b", "\\b15\\b", "\\b20\\b"]
+    },
+    {
+      "id": "math_06",
+      "domain": "math",
+      "source": "canonical:arithmetic",
+      "question": "What is 25% of 80?",
+      "reference_context": "To find a percentage of a number, convert the percentage to a decimal or fraction (25% = 0.25 = 1/4) and multiply by the number.",
+      "exact_answer": "20",
+      "exact_answer_type": "numeric",
+      "key_concepts": [
+        ["0\\.25", "1/4", "25\\s*/\\s*100", "quarter"],
+        ["\\b20\\b"]
+      ],
+      "relevance_terms": ["percent", "decimal", "fraction", "multiply", "divide", "20"],
+      "forbidden_errors": ["\\b2000\\b", "\\b40\\b", "\\b16\\b"]
+    },
+    {
+      "id": "sci_01",
+      "domain": "science",
+      "source": "repo:SFT_QA_PROMPTS",
+      "question": "Explain the water cycle.",
+      "reference_context": "The water cycle describes how water moves continuously on Earth: solar heat causes evaporation from oceans and lakes, water vapor rises and cools into clouds through condensation, and water falls back to the surface as precipitation before collecting in rivers and oceans.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["evaporat"],
+        ["condens"],
+        ["precipitat", "rain|snow"]
+      ],
+      "relevance_terms": ["evaporation", "evaporates", "condensation", "condenses", "precipitation", "clouds", "vapor"],
+      "forbidden_errors": ["plant nutrition", "chlorophyll", "metal band"]
+    },
+    {
+      "id": "sci_02",
+      "domain": "science",
+      "source": "repo:SFT_QA_PROMPTS",
+      "question": "Why does ice float on liquid water?",
+      "reference_context": "When liquid water freezes into ice, hydrogen bonds lock water molecules into an open crystalline lattice that takes up more volume than liquid water, making solid ice less dense than liquid water.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["less dense", "lower density"],
+        ["hydrogen bond", "lattice", "crystal", "expand", "volume"]
+      ],
+      "relevance_terms": ["dense", "density", "hydrogen", "molecules", "crystalline", "lattice", "volume"],
+      "forbidden_errors": ["more dense", "mars", "watercourse", "heavier than water"]
+    },
+    {
+      "id": "sci_03",
+      "domain": "science",
+      "source": "repo:SFT_QA_PROMPTS",
+      "question": "What is the role of DNA in cells?",
+      "reference_context": "DNA (deoxyribonucleic acid) stores genetic instructions used to build proteins and RNA, guiding cell growth, function, and inheritance across generations.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["genetic", "hereditary", "heredity", "inheritance"],
+        ["information", "instruction", "code", "blueprint"],
+        ["protein", "rna", "trait", "reproduc"]
+      ],
+      "relevance_terms": ["genetic", "protein", "proteins", "genes", "instructions", "inheritance", "rna"],
+      "forbidden_errors": ["photosynthesis", "capacitor"]
+    },
+    {
+      "id": "sci_04",
+      "domain": "science",
+      "source": "repo:SFT_QA_PROMPTS",
+      "question": "Why does a plant die if placed in a dark closet for weeks?",
+      "reference_context": "Plants rely on sunlight to perform photosynthesis, converting light energy, water, and carbon dioxide into glucose for energy and growth. Without light in a dark closet, photosynthesis stops and the plant exhausts its stored food.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["photosynthesis", "sunlight", "light energy"],
+        ["glucose", "sugar", "food", "energy", "starve"]
+      ],
+      "relevance_terms": ["sunlight", "light", "photosynthesis", "energy", "glucose", "sugar", "chlorophyll"],
+      "forbidden_errors": ["linear regression", "too much oxygen"]
+    },
+    {
+      "id": "sci_05",
+      "domain": "science",
+      "source": "repo:NEXUS_MODEL_QUALITY_AUDIT",
+      "question": "What is photosynthesis?",
+      "reference_context": "Photosynthesis is the process by which green plants, algae, and some bacteria use sunlight, water, and carbon dioxide inside chloroplasts to produce glucose and release oxygen.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["sunlight", "light energy"],
+        ["carbon dioxide", "co2"],
+        ["glucose", "sugar", "chemical energy"],
+        ["oxygen", "chloroplast", "chlorophyll"]
+      ],
+      "relevance_terms": ["plants", "sunlight", "light", "carbon dioxide", "water", "glucose", "oxygen", "chloroplast"],
+      "forbidden_errors": ["converts light into water", "metal band", "into carbon dioxide"]
+    },
+    {
+      "id": "sci_06",
+      "domain": "science",
+      "source": "repo:NEXUS_MODEL_QUALITY_AUDIT",
+      "question": "How does gravity affect falling objects near Earth's surface?",
+      "reference_context": "Near Earth's surface, gravity exerts a downward attractive force on objects, accelerating them toward Earth at roughly 9.8 meters per second squared regardless of mass when air resistance is negligible.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["downward", "toward earth", "toward the center"],
+        ["accelerat", "9\\.8", "force", "pull"]
+      ],
+      "relevance_terms": ["force", "acceleration", "accelerates", "mass", "downward", "9.8", "pull"],
+      "forbidden_errors": ["pi/2", "pushes objects up"]
+    },
+    {
+      "id": "cs_01",
+      "domain": "computer_science",
+      "source": "repo:SFT_QA_PROMPTS",
+      "question": "Explain the difference between RAM and storage.",
+      "reference_context": "RAM (Random Access Memory) is fast, volatile primary memory that holds active programs and data while a computer is powered on, whereas storage (such as an SSD or hard drive) is slower, non-volatile memory that retains files permanently even without power.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["volatile", "temporary", "lost when.*power", "powered off"],
+        ["non[- ]volatile", "permanent", "persistent", "ssd", "hard drive"]
+      ],
+      "relevance_terms": ["memory", "volatile", "temporary", "permanent", "non-volatile", "ssd", "hard drive"],
+      "forbidden_errors": ["capacitor", "same thing"]
+    },
+    {
+      "id": "cs_02",
+      "domain": "computer_science",
+      "source": "repo:SFT_QA_PROMPTS",
+      "question": "How does binary search work?",
+      "reference_context": "Binary search finds a target value in a sorted array by comparing the target to the middle element and repeatedly discarding the half where the target cannot lie, achieving O(log n) time complexity.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["sorted"],
+        ["middle", "midpoint", "half", "halv"],
+        ["o\\(log\\s*n\\)", "logarithm", "discard", "left or right"]
+      ],
+      "relevance_terms": ["sorted", "middle", "half", "array", "target", "logarithmic"],
+      "forbidden_errors": ["unsorted array without sorting", "checks every element one by one"]
+    },
+    {
+      "id": "cs_03",
+      "domain": "computer_science",
+      "source": "repo:NEXUS_MODEL_QUALITY_AUDIT",
+      "question": "What is a computer network?",
+      "reference_context": "A computer network is a group of interconnected computers and devices that communicate over wired or wireless links using shared protocols to exchange data and share resources.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["interconnect", "connect"],
+        ["communicate", "exchange data", "share data", "share resources", "protocol"]
+      ],
+      "relevance_terms": ["connected", "interconnected", "devices", "data", "protocol", "communicate"],
+      "forbidden_errors": ["main character", "metal band"]
+    },
+    {
+      "id": "cs_04",
+      "domain": "computer_science",
+      "source": "canonical:binary",
+      "question": "In binary, how many bits are in one byte, and what decimal value does the binary number 1010 represent?",
+      "reference_context": "One byte consists of 8 bits. The binary number 1010 equals 1*8 + 0*4 + 1*2 + 0*1 = 10 in decimal.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["\\b8\\s*bits\\b", "\\beight\\s*bits\\b"],
+        ["\\b10\\b", "\\bten\\b"]
+      ],
+      "relevance_terms": ["8", "eight", "10", "ten", "power", "place"],
+      "forbidden_errors": ["4 bits", "16 bits", "1010 in decimal is 12"]
+    },
+    {
+      "id": "cs_05",
+      "domain": "computer_science",
+      "source": "canonical:recursion",
+      "question": "What is recursion in computer programming?",
+      "reference_context": "Recursion is a programming technique in which a function calls itself to solve smaller subproblems until it reaches a stopping condition called a base case.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["calls? itself", "invoke itself"],
+        ["base case", "stopping condition", "terminat"]
+      ],
+      "relevance_terms": ["function", "calls", "itself", "base case", "subproblem", "stopping"],
+      "forbidden_errors": ["never stops", "hardware memory"]
+    },
+    {
+      "id": "gk_01",
+      "domain": "general_knowledge",
+      "source": "canonical:geography",
+      "question": "What is the capital city of France, and which river runs through it?",
+      "reference_context": "Paris is the capital and largest city of France, and the Seine River flows through the heart of the city.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["\\bparis\\b"],
+        ["\\bseine\\b"]
+      ],
+      "relevance_terms": ["paris", "seine"],
+      "forbidden_errors": ["london", "thames", "lyon", "rhine"]
+    },
+    {
+      "id": "gk_02",
+      "domain": "general_knowledge",
+      "source": "canonical:earth_science",
+      "question": "Why do seasons change on Earth throughout the year?",
+      "reference_context": "Earth's seasons change because Earth's rotational axis is tilted by about 23.5 degrees relative to its orbital plane around the Sun, causing different hemispheres to receive varying angles and durations of sunlight throughout the year.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["tilt", "23\\.5", "axis"],
+        ["orbit", "sunlight", "hemisphere"]
+      ],
+      "relevance_terms": ["tilt", "tilted", "axis", "sun", "sunlight", "orbit", "hemisphere"],
+      "forbidden_errors": ["closer to the sun in summer", "distance from the sun causes seasons"]
+    },
+    {
+      "id": "gk_03",
+      "domain": "general_knowledge",
+      "source": "canonical:physics_basics",
+      "question": "What are the three primary states of matter commonly observed on Earth?",
+      "reference_context": "The three primary classical states of matter commonly observed in everyday life on Earth are solid, liquid, and gas.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["\\bsolid\\b"],
+        ["\\bliquid\\b"],
+        ["\\bgas\\b"]
+      ],
+      "relevance_terms": ["solid", "liquid", "gas"],
+      "forbidden_errors": ["metal band"]
+    },
+    {
+      "id": "gk_04",
+      "domain": "general_knowledge",
+      "source": "canonical:computing_history",
+      "question": "Who invented the World Wide Web in 1989, and what is HTTP used for?",
+      "reference_context": "Tim Berners-Lee invented the World Wide Web at CERN in 1989. HTTP (Hypertext Transfer Protocol) is used to request and transfer web pages and hypermedia between web clients and servers.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["berners[- ]lee"],
+        ["transfer|request|web page|hypertext|client.*server"]
+      ],
+      "relevance_terms": ["berners-lee", "cern", "protocol", "transfer", "hypertext", "web"],
+      "forbidden_errors": ["bill gates", "steve jobs", "alan turing invented the web"]
+    },
+    {
+      "id": "gk_05",
+      "domain": "general_knowledge",
+      "source": "canonical:climate",
+      "question": "What is the difference between weather and climate?",
+      "reference_context": "Weather refers to short-term atmospheric conditions such as daily temperature, rain, and wind, while climate describes the long-term average patterns of weather in a region over decades or longer.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "key_concepts": [
+        ["short[- ]term", "day[- ]to[- ]day", "daily"],
+        ["long[- ]term", "average", "decades", "years"]
+      ],
+      "relevance_terms": ["short-term", "long-term", "daily", "average", "atmosphere", "decades"],
+      "forbidden_errors": ["they are identical"]
+    },
+    {
+      "id": "inst_01",
+      "domain": "instruction_following",
+      "source": "canonical:instruction_bullet_count",
+      "question": "List exactly 3 renewable energy sources as a bulleted list starting each line with '- '.",
+      "reference_context": "Common renewable energy sources include solar power, wind power, hydroelectric power, geothermal energy, and biomass.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "instruction_spec": {
+        "type": "bullet_list_exact",
+        "prefix": "- ",
+        "exact_count": 3
+      },
+      "distinct_concept_pool": [
+        "\\bsolar\\b",
+        "\\bwind\\b",
+        "hydro",
+        "geothermal",
+        "biomass",
+        "tidal",
+        "wave"
+      ],
+      "min_distinct_concepts": 3,
+      "key_concepts": [],
+      "relevance_terms": ["solar", "wind", "hydroelectric", "geothermal", "biomass", "power"],
+      "forbidden_errors": ["\\bcoal\\b", "natural gas", "petroleum"]
+    },
+    {
+      "id": "inst_02",
+      "domain": "instruction_following",
+      "source": "canonical:instruction_sentence_count",
+      "question": "Explain what a prime number is in exactly 2 sentences.",
+      "reference_context": "A prime number is an integer greater than 1 that has no positive divisors other than 1 and itself. For example, 2, 3, 5, and 7 are prime numbers.",
+      "exact_answer": null,
+      "exact_answer_type": null,
+      "instruction_spec": {
+        "type": "sentence_count_exact",
+        "exact_count": 2
+      },
+      "key_concepts": [
+        ["greater than 1", ">\\s*1", "natural number", "integer"],
+        ["1 and itself", "two.*divisors", "only divisible by 1"]
+      ],
+      "relevance_terms": ["divisible", "divisors", "itself", "integer", "greater"],
+      "forbidden_errors": ["1 is a prime number"]
+    },
+    {
+      "id": "inst_03",
+      "domain": "instruction_following",
+      "source": "canonical:instruction_json",
+      "question": "Return a valid JSON object with keys \"planet\" and \"moons\" for Earth.",
+      "reference_context": "Earth is the third planet from the Sun and has 1 natural satellite (the Moon).",
+      "exact_answer": "{\"planet\": \"Earth\", \"moons\": 1}",
+      "exact_answer_type": "json",
+      "instruction_spec": {
+        "type": "json_object",
+        "required_keys": {
+          "planet": "Earth",
+          "moons": 1
+        }
+      },
+      "key_concepts": [
+        ["\"planet\""],
+        ["\"moons\""],
+        ["earth"]
+      ],
+      "relevance_terms": ["\"planet\"", "\"moons\"", "1"],
+      "forbidden_errors": []
+    },
+    {
+      "id": "inst_04",
+      "domain": "instruction_following",
+      "source": "canonical:instruction_steps_final_answer",
+      "question": "Explain how to compute the average of 4, 8, and 12 in 2 numbered steps (Step 1: ... Step 2: ...), ending with Final Answer: <number>.",
+      "reference_context": "To compute the arithmetic mean of three numbers, first add all three numbers together, then divide the sum by 3.",
+      "exact_answer": "8",
+      "exact_answer_type": "numeric",
+      "instruction_spec": {
+        "type": "steps_and_final_answer",
+        "required_steps": ["Step 1:", "Step 2:"],
+        "requires_final_answer": true
+      },
+      "key_concepts": [
+        ["\\b24\\b", "4\\s*\\+\\s*8\\s*\\+\\s*12"],
+        ["\\b8\\b"]
+      ],
+      "relevance_terms": ["sum", "divide", "24", "3", "8"],
+      "forbidden_errors": ["final answer: 24", "final answer: 12"]
+    },
+    {
+      "id": "inst_05",
+      "domain": "instruction_following",
+      "source": "canonical:instruction_word_limit",
+      "question": "In at most 20 words, state the boiling point of water at sea level in Celsius.",
+      "reference_context": "At standard sea-level atmospheric pressure (1 atm), pure water boils at 100 degrees Celsius.",
+      "exact_answer": "100",
+      "exact_answer_type": "numeric",
+      "instruction_spec": {
+        "type": "max_words",
+        "max_words": 20
+      },
+      "key_concepts": [
+        ["\\b100\\b"],
+        ["celsius|°c|\\bc\\b"]
+      ],
+      "relevance_terms": ["100", "degrees", "boils"],
+      "forbidden_errors": ["212 celsius", "0 celsius"]
+    }
+  ],
+  "continuation_items": [
+    {
+      "id": "cont_01",
+      "domain": "science",
+      "source": "repo:STAGE1_CONTINUATION_PROMPTS",
+      "prompt": "Photosynthesis is",
+      "key_concepts": [["sunlight|light energy"], ["glucose|sugar|oxygen|plants"]],
+      "relevance_terms": ["plants", "light", "sunlight", "chlorophyll", "glucose", "oxygen"],
+      "forbidden_errors": ["metal band", "converts light into water"]
+    },
+    {
+      "id": "cont_02",
+      "domain": "computer_science",
+      "source": "repo:STAGE1_CONTINUATION_PROMPTS",
+      "prompt": "A computer network is",
+      "key_concepts": [["connect|interconnect"], ["data|communication|devices|nodes"]],
+      "relevance_terms": ["devices", "data", "communication", "connected", "protocol"],
+      "forbidden_errors": ["main character", "metal band"]
+    },
+    {
+      "id": "cont_03",
+      "domain": "science",
+      "source": "repo:STAGE1_CONTINUATION_PROMPTS",
+      "prompt": "The water cycle",
+      "key_concepts": [["evaporat|condens|precipitat"]],
+      "relevance_terms": ["evaporation", "condensation", "precipitation", "clouds", "vapor"],
+      "forbidden_errors": ["three different types of water"]
+    },
+    {
+      "id": "cont_04",
+      "domain": "math",
+      "source": "repo:STAGE1_CONTINUATION_PROMPTS",
+      "prompt": "In mathematics, a prime number",
+      "key_concepts": [["greater than 1|1 and itself|divis"]],
+      "relevance_terms": ["divisible", "factors", "integer", "itself", "greater"],
+      "forbidden_errors": []
+    },
+    {
+      "id": "cont_05",
+      "domain": "science",
+      "source": "repo:STAGE1_CONTINUATION_PROMPTS",
+      "prompt": "A simple explanation of gravity:",
+      "key_concepts": [["force|attract|mass|earth"]],
+      "relevance_terms": ["force", "mass", "earth", "pull", "objects", "attraction"],
+      "forbidden_errors": ["pi/2"]
+    },
+    {
+      "id": "cont_06",
+      "domain": "computer_science",
+      "source": "repo:STAGE1_CONTINUATION_PROMPTS",
+      "prompt": "An algorithm is",
+      "key_concepts": [["step|procedure|instructions|problem"]],
+      "relevance_terms": ["steps", "problem", "instructions", "input", "output", "procedure"],
+      "forbidden_errors": ["-two-one-tone"]
+    }
+  ]
+}

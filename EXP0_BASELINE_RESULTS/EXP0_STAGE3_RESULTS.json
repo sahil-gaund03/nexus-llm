@@ -1,0 +1,203 @@
+{
+  "experiment": "Exp-0",
+  "stage": "stage3",
+  "status": "BLOCKED_DRIVE_ARTIFACTS_MISSING",
+  "execution_environment": "local_windows_no_drive_mount",
+  "authorization_scope": "Zero-training baseline evaluation only (read-only; no training, no file edits, no checkpoint substitution)",
+  "required_drive_artifacts": {
+    "checkpoint_best_val": {
+      "drive_path": "/content/drive/MyDrive/nexus-llm-runs/nexus_20m_sft_v3_run/checkpoints/best_val.pt",
+      "exists_locally": false,
+      "required_for": "Stage-3 model weights and checkpoint metadata"
+    },
+    "checkpoint_intermediates_optional": {
+      "drive_path": "/content/drive/MyDrive/nexus-llm-runs/nexus_20m_sft_v3_run/checkpoints/step_*.pt",
+      "exists_locally": false,
+      "required_for": "Optional intermediate checkpoint trajectory check"
+    },
+    "tokenizer_json": {
+      "drive_path": "/content/drive/MyDrive/nexus-llm-runs/stem_v3_main_tokenizer/tokenizer.json",
+      "exists_locally": false,
+      "required_for": "Identical BPE encoding/decoding and token-level repeat_4gram"
+    },
+    "tokenizer_config": {
+      "drive_path": "/content/drive/MyDrive/nexus-llm-runs/stem_v3_main_tokenizer/tokenizer_config.json",
+      "exists_locally": false,
+      "required_for": "Tokenizer SHA-256 verification"
+    },
+    "sft_manifest": {
+      "drive_path": "/content/drive/MyDrive/nexus-llm-runs/stem_v3_sft_v3_manifest.json",
+      "exists_locally": false,
+      "required_for": "Stage-3 SFT dataset manifest & hash verification"
+    },
+    "sft_train_jsonl": {
+      "drive_path": "/content/drive/MyDrive/nexus-llm-runs/stem_v3_sft_v3_data/sft_train.jsonl",
+      "exists_locally": false,
+      "required_for": "Read-only dataset telemetry (tokens per source, SmolTalk categories, lengths, filler/code/calc/grounded overlap)"
+    },
+    "sft_val_jsonl": {
+      "drive_path": "/content/drive/MyDrive/nexus-llm-runs/stem_v3_sft_v3_data/sft_val.jsonl",
+      "exists_locally": false,
+      "required_for": "Read-only dataset telemetry & grounded/ungrounded val split check"
+    },
+    "drive_eval_report": {
+      "drive_path": "/content/drive/MyDrive/nexus-llm-runs/nexus_20m_sft_v3_run/eval_report.json",
+      "exists_locally": false,
+      "required_for": "Prior Drive qualitative/grounded output inspection (with run_metadata.json and metrics.jsonl)"
+    }
+  },
+  "expected_model_config": {
+    "source_file": "configs/model_nexus_20m.yaml",
+    "name": "nexus-20m",
+    "status": "deferred_optional",
+    "vocab_size": 8000,
+    "context_length": 512,
+    "n_layers": 8,
+    "n_heads": 6,
+    "d_model": 384,
+    "d_ff": 1536,
+    "dropout": 0.1,
+    "activation": "gelu",
+    "norm_type": "layernorm",
+    "positional_encoding": "learned",
+    "bias": true,
+    "weight_tying": true,
+    "init_std": 0.02
+  },
+  "expected_tokenizer_sha256": "ae74848274aeb3d09d3a19136c0874eb0380a2f8256e96bb405c0f5735ce0189",
+  "checkpoint_integrity": {
+    "verified": false,
+    "reason": "Drive checkpoint unavailable locally",
+    "global_step": null,
+    "parameter_count": null,
+    "model_config_match": null,
+    "tokenizer_sha256_match": null
+  },
+  "benchmark_spec": {
+    "benchmark_version": "stage6a_v2",
+    "benchmark_file": "STAGE6A_ACCURACY_AUDIT/benchmark/diagnostic_benchmark.json",
+    "runner_script": "STAGE6A_ACCURACY_AUDIT/benchmark/run_diagnostic_benchmark.py",
+    "qa_item_count": 27,
+    "domains": [
+      "math",
+      "science",
+      "computer_science",
+      "general_knowledge",
+      "instruction_following"
+    ],
+    "domain_counts": {
+      "math": 6,
+      "science": 6,
+      "computer_science": 5,
+      "general_knowledge": 5,
+      "instruction_following": 5
+    },
+    "continuation_item_count": 6,
+    "max_new_tokens": 192,
+    "temperature": 0.0,
+    "top_k": null,
+    "penalty_scope": "generated",
+    "seed": 42
+  },
+  "decoding_conditions": {
+    "rep_penalty_1.0": {
+      "status": "UNEXECUTED_MISSING_DRIVE_ARTIFACTS",
+      "repetition_penalty": 1.0,
+      "penalty_scope": "generated",
+      "temperature": 0.0,
+      "max_new_tokens": 192,
+      "mode_a": null,
+      "mode_b": null,
+      "continuation": null,
+      "raw_generations": []
+    },
+    "rep_penalty_1.12": {
+      "status": "UNEXECUTED_MISSING_DRIVE_ARTIFACTS",
+      "repetition_penalty": 1.12,
+      "penalty_scope": "generated",
+      "temperature": 0.0,
+      "max_new_tokens": 192,
+      "mode_a": null,
+      "mode_b": null,
+      "continuation": null,
+      "raw_generations": []
+    }
+  },
+  "gsm8k_test_hardened": {
+    "status": "UNEXECUTED_MISSING_DRIVE_ARTIFACTS",
+    "split": "test",
+    "evaluated": null,
+    "exact_match_repo": null,
+    "exact_match_hardened": null,
+    "eos_completion_rate": null,
+    "repeat_4gram": null,
+    "final_answer_marker_rate": null,
+    "raw_generations": []
+  },
+  "historical_repo_log_reference": {
+    "warning": "PRE-EXISTING COLAB LOG FROM REPOSITORY HISTORY — NOT LIVE EXP-0 EXECUTION OUTPUT",
+    "source_file": "experiments/logs/nexus_20m_stem_sft_v3_report.json",
+    "run_name": "nexus-20m-stem-sft-v3",
+    "git_commit": "c30f702",
+    "start_utc": "2026-12-10T11:46:28.873517+00:00",
+    "end_utc": "2026-12-10T11:59:17.656056+00:00",
+    "elapsed_sec": 768.783,
+    "device": "cuda",
+    "gpu_name": "Tesla T4",
+    "precision": "torch.float16",
+    "parameter_count": 17465088,
+    "global_step": 2000,
+    "last_train_loss": 1.6874759197235107,
+    "last_train_loss_ema50": 1.560182,
+    "best_val_loss": 1.479130310269471,
+    "peak_cuda_mb": 6519.92,
+    "measured_tokens_per_sec": 49178.4,
+    "tokenizer_sha256": "ae74848274aeb3d09d3a19136c0874eb0380a2f8256e96bb405c0f5735ce0189",
+    "dataset_manifest_hash": "6f8f74c18d7095b72fb7f0181adb68e1a97324dd6c66bafe4cc0bc010942bd42",
+    "dataset_stats": {
+      "source": "edu-sft-v3 (smoltalk=12000, gsm8k=6883, stem_replay=1200 train-only; grounded=1997, overlong_skipped=38, decontaminated=0)",
+      "train_examples": 19122,
+      "val_examples": 961
+    },
+    "evaluation": {
+      "checkpoint": "nexus_20m_sft_v3_run/checkpoints/best_val.pt",
+      "global_step": 2000,
+      "validation": {
+        "val_loss": 1.479130310269471,
+        "perplexity": 4.38912684201648,
+        "num_tokens": 170617,
+        "num_batches": 31,
+        "num_examples": 961,
+        "batch_size": 32
+      },
+      "per_source_validation": {
+        "gsm8k": {
+          "val_loss": 1.4934033731969232,
+          "perplexity": 4.452222337468394,
+          "num_tokens": 29713,
+          "num_batches": 11,
+          "num_examples": 345
+        },
+        "smoltalk": {
+          "val_loss": 1.4761204843512523,
+          "perplexity": 4.375936195022524,
+          "num_tokens": 140904,
+          "num_batches": 20,
+          "num_examples": 616
+        }
+      },
+      "stage1_retention": {
+        "val_loss": 3.354311990453872,
+        "perplexity": 28.625902519814783,
+        "num_tokens": 2750464,
+        "num_batches": 168
+      },
+      "gsm8k_test": {
+        "split": "test",
+        "evaluated": 100,
+        "exact_match_count": 2,
+        "exact_match_accuracy": 0.02
+      }
+    }
+  }
+}
