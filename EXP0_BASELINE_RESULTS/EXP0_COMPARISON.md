@@ -1,7 +1,7 @@
 # Exp-0: Stage-1 vs. Stage-3 Apples-to-Apples Comparison (`EXP0_COMPARISON.md`)
 
-**Status:** `PARTIAL / BLOCKED — Live stage6a_v2 & gsm8k_test execution awaits Google Drive artifacts`  
-**Rule:** Every metric not yet executed on Drive checkpoints is marked **`UNAVAILABLE (Drive checkpoint missing)`**. Pre-existing Colab log metrics from `experiments/logs/` are explicitly separated and identified as historical reference—not Exp-0 live runs.
+- **Status:** `COMPLETED — Live Colab/Drive stage6a_v2, gsm8k_test, and dataset telemetry verified`
+- **Output Dir:** `/content/drive/MyDrive/nexus-llm-runs/exp0_live_results/` (non-overwriting). Pre-existing `experiments/logs/` metrics remain separated below.
 
 ---
 
@@ -18,30 +18,30 @@ Inspection of `scripts/run_training.py` and `experiments/logs/` confirms three h
 
 ### 2.1 Identical Exp-0 Diagnostic Suite (`stage6a_v2`, `T=0.0`, `max_new_tokens=192`)
 
-| Benchmark Subset & Metric | Stage-1 (`rep_penalty=1.0`) | Stage-1 (`rep_penalty=1.12`) | Stage-3 (`rep_penalty=1.0`) | Stage-3 (`rep_penalty=1.12`) | Delta (`Stage-3 - Stage-1`) |
+| Benchmark Subset & Metric | Stage-1 (`rep_penalty=1.0`) | Stage-1 (`rep_penalty=1.12`) | Stage-3 (`rep_penalty=1.0`) | Stage-3 (`rep_penalty=1.12`) | Delta (`Stage-3 - Stage-1` at `1.12` / `1.0`) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Mode A (Closed-Book, 27 items)** | | | | | |
-| - `correctness` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE` |
-| - `relevance` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE` |
-| - `instruction_adherence` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE` |
-| - `eos_completion_rate` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE` |
-| - `repeat_4gram` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE` |
-| - `exact_match_accuracy_hardened` (5 math) | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE` |
+| - `correctness` | `0.0926` | `0.0741` | `0.0648` | **`0.1111`** | `+0.0370` (`1.12`) / `-0.0278` (`1.0`) |
+| - `relevance` | `0.0741` | `0.0741` | `0.1580` | **`0.2321`** | `+0.1580` (`1.12`) / `+0.0839` (`1.0`) |
+| - `instruction_adherence` | `0.1298` | `0.1235` | `0.2078` | **`0.3331`** | `+0.2096` (`1.12`) / `+0.0780` (`1.0`) |
+| - `eos_completion_rate` | `0.0000` | `0.0000` | `0.3333` | **`0.4815`** | `+0.4815` (`1.12`) / `+0.3333` (`1.0`) |
+| - `repeat_4gram` | `0.8920` | `0.8834` | `0.6683` | **`0.4501`** | `-0.4333` (`1.12`) / `-0.2237` (`1.0`) |
+| - `exact_match_accuracy_hardened` (5 math) | `0.2000` | `0.2000` | `0.0000` | `0.0000` | `-0.2000` (1 spurious match lost) |
 | **Mode B (Verified Context, 27 items)** | | | | | |
-| - `correctness` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE` |
-| - `relevance` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE` |
-| - `instruction_adherence` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE` |
-| - `eos_completion_rate` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE` |
-| - `repeat_4gram` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE` |
+| - `correctness` | `0.1296` | **`0.1481`** | `0.0772` | `0.1173` | `-0.0308` (`1.12`) / `-0.0524` (`1.0`) |
+| - `relevance` | `0.1975` | **`0.2716`** | `0.1951` | `0.2568` | `-0.0148` (`1.12`) / `-0.0024` (`1.0`) |
+| - `instruction_adherence` | `0.1184` | `0.1387` | `0.1879` | **`0.3633`** | `+0.2246` (`1.12`) / `+0.0695` (`1.0`) |
+| - `eos_completion_rate` | `0.0000` | `0.0000` | `0.2593` | **`0.5556`** | `+0.5556` (`1.12`) / `+0.2593` (`1.0`) |
+| - `repeat_4gram` | `0.8671` | `0.7901` | `0.6928` | **`0.4532`** | `-0.3369` (`1.12`) / `-0.1743` (`1.0`) |
 | **Continuation (6 items)** | | | | | |
-| - `correctness` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE` |
-| - `relevance` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE` |
-| - `eos_completion_rate` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE` |
-| - `repeat_4gram` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE (Drive checkpoint missing)` | `UNAVAILABLE` |
-| **Hardened `gsm8k_test` (100 items, `T=0.0`)** | | | | | |
-| - `exact_match_repo` | `UNAVAILABLE (Drive checkpoint missing)` | N/A (`gsm8k` uses `1.0`) | `UNAVAILABLE (Drive checkpoint missing)` *(Historical log: `0.02`)* | N/A (`gsm8k` uses `1.0`) | `UNAVAILABLE` |
-| - `exact_match_hardened` (`17/17` extractor) | `UNAVAILABLE (Drive checkpoint missing)` | N/A | `UNAVAILABLE (Drive checkpoint missing)` | N/A | `UNAVAILABLE` |
-| - `eos_completion_rate` / `repeat_4gram` / `final_answer_marker_rate` | `UNAVAILABLE (Drive checkpoint missing)` | N/A | `UNAVAILABLE (Drive checkpoint missing)` | N/A | `UNAVAILABLE` |
+| - `correctness` | `0.0833` | **`0.4167`** | `0.3333` | `0.0833` | `-0.3334` (`1.12`) / `+0.2500` (`1.0`) |
+| - `relevance` | `0.1111` | `0.2222` | **`0.2778`** | `0.1111` | `-0.1111` (`1.12`) / `+0.1667` (`1.0`) |
+| - `eos_completion_rate` | `0.0000` | `0.0000` | `0.3333` | **`0.6667`** | `+0.6667` (`1.12`) / `+0.3333` (`1.0`) |
+| - `repeat_4gram` | `0.7936` | `0.5353` | `0.6113` | **`0.2439`** | `-0.2914` (`1.12`) / `-0.1823` (`1.0`) |
+| **Hardened `gsm8k_test` (100 items, `T=0.0`, `rep=1.0`)** | | | | | |
+| - `exact_match_repo` | `0.01` (`1/100`) | N/A (`gsm8k` uses `1.0`) | **`0.02`** (`2/100`) | N/A (`gsm8k` uses `1.0`) | `+0.01` |
+| - `exact_match_hardened` (`17/17` extractor) | `0.00` (`0/100`) | N/A | **`0.02`** (`2/100`) | N/A | `+0.02` |
+| - `eos_completion_rate` / `repeat_4gram` / `final_answer_header_rate` | `0.00` / `0.8903` / `0.00` | N/A | **`0.61`** / **`0.5788`** / **`0.56`** | N/A | `+0.61` EOS / `-0.3115` rep4 / `+0.56` hdr |
 
 ### 2.2 Locally Verified Historical Log Metrics (`experiments/logs/` — Pre-Existing Colab Runs)
 

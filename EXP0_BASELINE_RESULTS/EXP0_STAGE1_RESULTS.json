@@ -1,44 +1,25 @@
 {
   "experiment": "Exp-0",
   "stage": "stage1",
-  "status": "BLOCKED_DRIVE_ARTIFACTS_MISSING",
-  "execution_environment": "local_windows_no_drive_mount",
-  "authorization_scope": "Zero-training baseline evaluation only (read-only; no training, no file edits, no checkpoint substitution)",
+  "status": "COMPLETED",
+  "execution_environment": "google_colab_tesla_t4_drive_mounted",
+  "authorization_scope": "Zero-training baseline evaluation only (read-only; no training, no source edits, no checkpoint substitution)",
+  "results_directory": "/content/drive/MyDrive/nexus-llm-runs/exp0_live_results/",
   "required_drive_artifacts": {
     "checkpoint_best_val": {
       "drive_path": "/content/drive/MyDrive/nexus-llm-runs/nexus_20m_main_run/checkpoints/best_val.pt",
-      "exists_locally": false,
+      "exists_on_drive": true,
       "required_for": "Stage-1 model weights and checkpoint metadata"
-    },
-    "checkpoint_latest_optional": {
-      "drive_path": "/content/drive/MyDrive/nexus-llm-runs/nexus_20m_main_run/checkpoints/latest.pt",
-      "exists_locally": false,
-      "required_for": "Optional Stage-1 checkpoint diagnostic cross-check"
     },
     "tokenizer_json": {
       "drive_path": "/content/drive/MyDrive/nexus-llm-runs/stem_v3_main_tokenizer/tokenizer.json",
-      "exists_locally": false,
+      "exists_on_drive": true,
       "required_for": "Identical BPE encoding/decoding and token-level repeat_4gram"
     },
     "tokenizer_config": {
       "drive_path": "/content/drive/MyDrive/nexus-llm-runs/stem_v3_main_tokenizer/tokenizer_config.json",
-      "exists_locally": false,
+      "exists_on_drive": true,
       "required_for": "Tokenizer SHA-256 verification"
-    },
-    "dataset_manifest": {
-      "drive_path": "/content/drive/MyDrive/nexus-llm-runs/stem_v3_main_manifest.json",
-      "exists_locally": false,
-      "required_for": "Stage-1 dataset shard & split verification"
-    },
-    "dataset_shards_dir": {
-      "drive_path": "/content/drive/MyDrive/nexus-llm-runs/stem_v3_main_data/shards/",
-      "exists_locally": false,
-      "required_for": "Stage-1 validation shard perplexity parity check"
-    },
-    "drive_eval_report": {
-      "drive_path": "/content/drive/MyDrive/nexus-llm-runs/nexus_20m_main_run/eval_report.json",
-      "exists_locally": false,
-      "required_for": "Prior Drive run output comparison (with run_metadata.json and metrics.jsonl)"
     }
   },
   "expected_model_config": {
@@ -61,12 +42,12 @@
   },
   "expected_tokenizer_sha256": "ae74848274aeb3d09d3a19136c0874eb0380a2f8256e96bb405c0f5735ce0189",
   "checkpoint_integrity": {
-    "verified": false,
-    "reason": "Drive checkpoint unavailable locally",
-    "global_step": null,
-    "parameter_count": null,
-    "model_config_match": null,
-    "tokenizer_sha256_match": null
+    "verified": true,
+    "reason": "Verified on Google Colab with Drive mounted",
+    "global_step": 18000,
+    "parameter_count": 17465088,
+    "model_config_match": true,
+    "tokenizer_sha256_match": true
   },
   "benchmark_spec": {
     "benchmark_version": "stage6a_v2",
@@ -96,38 +77,126 @@
   },
   "decoding_conditions": {
     "rep_penalty_1.0": {
-      "status": "UNEXECUTED_MISSING_DRIVE_ARTIFACTS",
+      "status": "COMPLETED",
       "repetition_penalty": 1.0,
       "penalty_scope": "generated",
       "temperature": 0.0,
       "max_new_tokens": 192,
-      "mode_a": null,
-      "mode_b": null,
-      "continuation": null,
-      "raw_generations": []
+      "mode_a": {
+        "count": 27,
+        "correctness": 0.0926,
+        "relevance": 0.0741,
+        "surface_fluency": 0.1674,
+        "coherence": 0.1674,
+        "off_topic_fluency_rate": 0.0,
+        "repeat_4gram": 0.892,
+        "loop_rate": 1.0,
+        "instruction_adherence": 0.1298,
+        "eos_completion_rate": 0.0,
+        "exact_match_count": 5,
+        "exact_match_accuracy_repo": 0.2,
+        "exact_match_accuracy_hardened": 0.2,
+        "instruction_exact_count": 3,
+        "instruction_exact_accuracy": 0.0
+      },
+      "mode_b": {
+        "count": 27,
+        "correctness": 0.1296,
+        "relevance": 0.1975,
+        "surface_fluency": 0.1565,
+        "coherence": 0.1565,
+        "off_topic_fluency_rate": 0.0,
+        "repeat_4gram": 0.8671,
+        "loop_rate": 1.0,
+        "instruction_adherence": 0.1184,
+        "eos_completion_rate": 0.0,
+        "exact_match_count": 5,
+        "exact_match_accuracy_repo": 0.2,
+        "exact_match_accuracy_hardened": 0.2,
+        "instruction_exact_count": 3,
+        "instruction_exact_accuracy": 0.0
+      },
+      "continuation": {
+        "count": 6,
+        "correctness": 0.0833,
+        "relevance": 0.1111,
+        "surface_fluency": 0.2219,
+        "coherence": 0.2219,
+        "off_topic_fluency_rate": 0.0,
+        "repeat_4gram": 0.7936,
+        "loop_rate": 1.0,
+        "instruction_adherence": 0.2121,
+        "eos_completion_rate": 0.0
+      },
+      "raw_output_file": "/content/drive/MyDrive/nexus-llm-runs/exp0_live_results/raw_stage1_rep1.0.json"
     },
     "rep_penalty_1.12": {
-      "status": "UNEXECUTED_MISSING_DRIVE_ARTIFACTS",
+      "status": "COMPLETED",
       "repetition_penalty": 1.12,
       "penalty_scope": "generated",
       "temperature": 0.0,
       "max_new_tokens": 192,
-      "mode_a": null,
-      "mode_b": null,
-      "continuation": null,
-      "raw_generations": []
+      "mode_a": {
+        "count": 27,
+        "correctness": 0.0741,
+        "relevance": 0.0741,
+        "surface_fluency": 0.1565,
+        "coherence": 0.1565,
+        "off_topic_fluency_rate": 0.0,
+        "repeat_4gram": 0.8834,
+        "loop_rate": 1.0,
+        "instruction_adherence": 0.1235,
+        "eos_completion_rate": 0.0,
+        "exact_match_count": 5,
+        "exact_match_accuracy_repo": 0.2,
+        "exact_match_accuracy_hardened": 0.2,
+        "instruction_exact_count": 3,
+        "instruction_exact_accuracy": 0.0
+      },
+      "mode_b": {
+        "count": 27,
+        "correctness": 0.1481,
+        "relevance": 0.2716,
+        "surface_fluency": 0.188,
+        "coherence": 0.188,
+        "off_topic_fluency_rate": 0.0,
+        "repeat_4gram": 0.7901,
+        "loop_rate": 1.0,
+        "instruction_adherence": 0.1387,
+        "eos_completion_rate": 0.0,
+        "exact_match_count": 5,
+        "exact_match_accuracy_repo": 0.2,
+        "exact_match_accuracy_hardened": 0.2,
+        "instruction_exact_count": 3,
+        "instruction_exact_accuracy": 0.0
+      },
+      "continuation": {
+        "count": 6,
+        "correctness": 0.4167,
+        "relevance": 0.2222,
+        "surface_fluency": 0.4332,
+        "coherence": 0.3567,
+        "off_topic_fluency_rate": 0.1667,
+        "repeat_4gram": 0.5353,
+        "loop_rate": 0.8333,
+        "instruction_adherence": 0.3639,
+        "eos_completion_rate": 0.0
+      },
+      "raw_output_file": "/content/drive/MyDrive/nexus-llm-runs/exp0_live_results/raw_stage1_rep1.12.json"
     }
   },
   "gsm8k_test_hardened": {
-    "status": "UNEXECUTED_MISSING_DRIVE_ARTIFACTS",
+    "status": "COMPLETED",
     "split": "test",
-    "evaluated": null,
-    "exact_match_repo": null,
-    "exact_match_hardened": null,
-    "eos_completion_rate": null,
-    "repeat_4gram": null,
-    "final_answer_marker_rate": null,
-    "raw_generations": []
+    "evaluated": 100,
+    "exact_match_repo": 0.01,
+    "exact_match_repo_count": 1,
+    "exact_match_hardened": 0.0,
+    "exact_match_hardened_count": 0,
+    "eos_completion_rate": 0.0,
+    "repeat_4gram": 0.8903,
+    "final_answer_marker_rate": 0.0,
+    "raw_output_file": "/content/drive/MyDrive/nexus-llm-runs/exp0_live_results/gsm8k_eval_comparison.json"
   },
   "historical_repo_log_reference": {
     "warning": "PRE-EXISTING COLAB LOG FROM REPOSITORY HISTORY — NOT LIVE EXP-0 EXECUTION OUTPUT",

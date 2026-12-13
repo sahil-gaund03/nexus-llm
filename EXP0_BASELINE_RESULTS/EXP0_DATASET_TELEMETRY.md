@@ -1,7 +1,7 @@
 # Exp-0: Stage-3 Dataset Telemetry (`EXP0_DATASET_TELEMETRY.md`)
 
-**Status:** `PARTIAL / BLOCKED — Drive JSONL Files Unavailable Locally`  
-**Scope:** Strictly separates **(A) Locally Verified Counts & Code-Derived Telemetry** (proven from `nexus_20m_stem_sft_v3_report.json`, `nexus_20m_stem_main_report.json`, `nexus/data/sft.py`, `nexus/retrieval.py`, and `scripts/prepare_sft.py`) from **(B) Drive-Gated Telemetry Unavailable Locally** (requiring read-only inspection of `/content/drive/MyDrive/nexus-llm-runs/stem_v3_sft_v3_data/sft_train.jsonl` and `sft_val.jsonl`).
+- **Status:** `COMPLETED — Live Drive JSONL Telemetry Verified on Google Colab`
+- **Scope:** Combines **(A) Locally Verified Counts** (`nexus_20m_stem_sft_v3_report.json`) with **(B) Live Drive JSONL & Stream Telemetry** (`drive_dataset_telemetry.json`).
 
 ---
 
@@ -38,23 +38,14 @@ From `experiments/logs/nexus_20m_stem_sft_v3_report.json`, `nexus_20m_stem_main_
 
 ---
 
-## (B) Drive-Gated Telemetry Unavailable Locally
+## (B) Live Drive-Measured Dataset Telemetry (`exp0_live_results/drive_dataset_telemetry.json`)
 
-The following telemetry items required by Exp-0 **cannot** be computed locally because the Drive JSONL datasets and tokenizer do not exist on `C:\` or `D:\`:
-
-- **Missing Drive Files:**
-  - `/content/drive/MyDrive/nexus-llm-runs/stem_v3_sft_v3_data/sft_train.jsonl`
-  - `/content/drive/MyDrive/nexus-llm-runs/stem_v3_sft_v3_data/sft_val.jsonl`
-  - `/content/drive/MyDrive/nexus-llm-runs/stem_v3_sft_v3_manifest.json`
-  - `/content/drive/MyDrive/nexus-llm-runs/stem_v3_main_tokenizer/tokenizer.json`
-  - `/content/drive/MyDrive/nexus-llm-runs/stem_v3_main_data/splits/train.jsonl`
-
-| Drive-Gated Telemetry Item | Current Status | Exact Read-Only Probe Definition (To Run Once Drive Is Mounted) |
+| Drive-Measured Telemetry Item | Measured Value (`sft_train` / `sft_val` / Stream) | Key Diagnostic Insight |
 | :--- | :--- | :--- |
-| **1. Exact `sft_train.jsonl` supervised tokens per source** | `UNAVAILABLE (Drive JSONL missing)` | Tokenize every row in `sft_train.jsonl` with `stem_v3_main_tokenizer/tokenizer.json` via `SFTDataset` logic (`targets != -100`); report exact token count, mean/median tokens per example, share `%`, and active vs masked `%` for `smoltalk` (split into `grounded` vs `ungrounded`), `gsm8k`, and `stem_replay`. |
-| **2. Exact `smoltalk` category distribution** | `UNAVAILABLE (Drive JSONL missing)` | Because `sft_train.jsonl` stores only `source="smoltalk"`, replay the deterministic `seed=42, shuffle_buffer_size=500` stream prefix of `HuggingFaceTB/smoltalk` (`smol-magpie-ultra`) or join by `q_key` to count exact kept share across `information-seeking`, `reasoning`, `math`, and `data-analysis`. |
-| **3. Exact response-length distribution & percentiles** | `UNAVAILABLE (Drive JSONL missing)` | Compute character and BPE response token percentiles (`min`, `p10`, `p25`, `p50`, `p75`, `p90`, `p95`, `max`) per source across `sft_train.jsonl` and `sft_val.jsonl` (including `stem_replay` exact length distribution). |
-| **4. Exact conversational filler, trailing-`?`, and raw-code rates** | `UNAVAILABLE (Drive JSONL missing)` | Scan `smoltalk` responses in `sft_train.jsonl` and `sft_val.jsonl` for residual conversational openers (`"I'd be happy"`, `"Here is"`, `"Let's"`), trailing follow-up questions (`endswith("?")` / `"Would you like"` / `"Let me know"`), and un-fenced multi-line code indicators (`def `, `import `, `SELECT `, `{ ... }`, indentation blocks). |
-| **5. Exact solitary `<<calc>>` / `<<expr=val>>` deletion frequency** | `UNAVAILABLE (Drive JSONL missing)` | Scan `openai/gsm8k` `train` (`7,473` rows, filtered by `extract_qa_pair` to the `6,883` kept rows) counting rows where `<<expr=val>>` has no matching `expr` immediately preceding it before `_CALC_TAG_RE.sub` removes it. |
-| **6. Exact grounded-context relevance & answer overlap (`1,997` rows)** | `UNAVAILABLE (Drive JSONL missing)` | Filter `sft_train.jsonl` and `sft_val.jsonl` for `prompt.startswith("Context:")` (`1,997` total rows); compute stopword-filtered content-term Jaccard/containment overlap between `Context:` and `response` (plus between `Context:` and `Question:`), and verify how many rows fall below `0.15` / `0.25` answer-to-context overlap. |
-| **7. Grounded vs. ungrounded `sft_val` breakdown & `overlong_skipped` split** | `UNAVAILABLE (Drive JSONL missing)` | Split `sft_val.jsonl` `smoltalk` rows (`616`) by `prompt.startswith("Context:")` to measure grounded vs ungrounded validation token counts and NLL separately, and inspect `stem_v3_sft_v3_manifest.json` (`rejected`, `overlong_skipped=38`, `duplicates_dropped`). |
+| **1. Exact `sft_train.jsonl` supervised tokens per source** | Total **`3,370,432`**: `smoltalk_ungrounded=2,182,374` (`64.75%`), `smoltalk_grounded=412,751` (`12.25%`) (**`smoltalk` combined `77.00%`**), `gsm8k=559,990` (`16.61%`), `stem_replay=215,317` (`6.39%`) | Confirms val extrapolation (`~77%`) almost to the decimal: `smoltalk` drives **`77.00%`** of all SFT gradient updates. |
+| **2. Exact `smoltalk` category distribution (`12,000` kept)** | `math=4,529` (`37.74%`), `reasoning=3,828` (`31.90%`), `data-analysis=2,958` (`24.65%`), **`information-seeking=685` (`5.71%`)** | **Severe domain mismatch:** `94.29%` of `smoltalk` is college/synthetic math, reasoning, and data analysis; only **`685` (`3.4%` of total 20k corpus)** is `information-seeking`. |
+| **3. Exact response BPE token percentiles** | Train `p10/p50/p90/p95/max`: `smoltalk` = `131 / 229 / 317 / 346 / 477`; `gsm8k` = `45 / 76 / 135 / 158 / 316`; `stem_replay` = `147 / 179 / 214 / 224 / 281` | `smoltalk` median (`229` tok) is **`3.0×`** `gsm8k` (`76` tok), amplifying verbosity bias. |
+| **4. Conversational filler, trailing-`?`, and raw-code flags** | Train `smoltalk`: `filler=302`, `trailing_q=63`, `raw_code=3` (`368 / 11,384`); Val `smoltalk`: `filler=20`, `trailing_q=5`, `raw_code=0` | `filler=2.65%` is modest; raw un-fenced code (`3`) is rare. |
+| **5. Solitary `<<calc>>` / `<<expr=val>>` deletion count** | **`4,759 / 6,883` (`69.14%`)** kept GSM8K rows have at least one solitary `<<expr=val>>` not echoed before `<<...>>` | Nearly **`70%`** of GSM8K solutions lose intermediate arithmetic equations when `_CALC_TAG_RE.sub` strips `<<...>>`. |
+| **6. Grounded-context relevance & answer overlap (`1,997` rows)** | Train (`1,870`): `jaccard < 0.15` = **`1,634` (`87.38%`)**, `ans_cov < 0.25` = **`1,602` (`85.67%`)**, `mean_ctx_q_cov=0.4502`, `mean_ctx_a_cov=0.1510`. Val (`127`): `jaccard < 0.15` = `112` (`88.19%`), `ans_cov < 0.25` = `110` (`86.61%`), `mean_ctx_a_cov=0.1519`. | **Smoking gun for grounded poisoning:** **`~86%`** of grounded training pairs attach passages whose content shares `< 25%` overlap with the target answer, teaching the model to ignore `Context:`. |
+| **7. `sft_val` grounded vs ungrounded token split** | `smoltalk_ungrounded=112,569` (`65.98%`), `smoltalk_grounded=28,335` (`16.61%`), `gsm8k=29,713` (`17.42%`) | Verified `1,870 + 127 = 1,997` grounded rows total across splits (`170,617` total val tokens). |
