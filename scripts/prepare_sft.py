@@ -5,10 +5,11 @@ import json
 from pathlib import Path
 
 from nexus.data.sft import build_sft_corpus, encode_with_tokenizer_json
-from nexus.evaluation.evaluate import QUALITATIVE_PROMPTS
+from nexus.evaluation.evaluate import QUALITATIVE_PROMPTS, SFT_QA_PROMPTS
 
 
-def main() -> None:
+def build_parser() -> argparse.ArgumentParser:
+    """Build CLI argument parser for SFT corpus preparation."""
     parser = argparse.ArgumentParser(description="Prepare Educational Q&A SFT dataset.")
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--manifest-path", required=True)
@@ -22,7 +23,25 @@ def main() -> None:
     parser.add_argument("--grounded-fraction", type=float, default=0.20)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--val-fraction", type=float, default=0.05)
-    args = parser.parse_args()
+    parser.add_argument("--smoltalk-curate", action="store_true")
+    parser.add_argument("--smoltalk-shuffle-buffer", type=int, default=500)
+    parser.add_argument("--smoltalk-category-targets", default=None)
+    parser.add_argument("--smoltalk-max-scan", type=int, default=None)
+    parser.add_argument("--max-smoltalk-train-token-share", type=float, default=None)
+    parser.add_argument("--canonical-dedup", action="store_true")
+    parser.add_argument("--question-only-decontam", action="store_true")
+    parser.add_argument(
+        "--decontaminate-benchmark-json",
+        nargs="?",
+        const="STAGE6A_ACCURACY_AUDIT/benchmark/diagnostic_benchmark.json",
+        default=None,
+    )
+    parser.add_argument("--decontaminate-gsm8k-test", action="store_true")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = build_parser().parse_args(argv)
 
     tok_cfg_path = Path(args.tokenizer_config)
     tok_meta = json.loads(tok_cfg_path.read_text(encoding="utf-8"))
@@ -33,6 +52,13 @@ def main() -> None:
         else tok_cfg_path.with_name("tokenizer.json")
     )
     encode_fn = encode_with_tokenizer_json(tok_json) if tok_json.is_file() else None
+
+    question_only_decontam = (
+        args.question_only_decontam
+        or args.decontaminate_benchmark_json is not None
+        or args.decontaminate_gsm8k_test
+    )
+    decontam_prompts = SFT_QA_PROMPTS if question_only_decontam else QUALITATIVE_PROMPTS
 
     manifest = build_sft_corpus(
         output_dir=args.output_dir,
@@ -46,8 +72,17 @@ def main() -> None:
         val_fraction=args.val_fraction,
         context_length=args.context_length,
         encode_fn=encode_fn,
-        decontaminate_prompts=QUALITATIVE_PROMPTS,
+        decontaminate_prompts=decontam_prompts,
         grounded_fraction=args.grounded_fraction,
+        curate_smoltalk=args.smoltalk_curate,
+        smoltalk_shuffle_buffer=args.smoltalk_shuffle_buffer,
+        smoltalk_category_targets=args.smoltalk_category_targets,
+        smoltalk_max_scan=args.smoltalk_max_scan,
+        max_smoltalk_train_token_share=args.max_smoltalk_train_token_share,
+        canonical_dedup=args.canonical_dedup,
+        question_only_decontam=question_only_decontam,
+        decontaminate_benchmark_json=args.decontaminate_benchmark_json,
+        decontaminate_gsm8k_test=args.decontaminate_gsm8k_test,
     )
     print(json.dumps(manifest["sft_files"], indent=2))
 
