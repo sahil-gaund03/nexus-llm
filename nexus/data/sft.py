@@ -115,6 +115,7 @@ def format_sft_prompt(question: str, context: str | None = None) -> str:
 
 
 _BINARY_OP_SPACE_RE = re.compile(r"(?<=[\w)])([+\-*/])(?=[\w(])")
+_PRECEDING_EQ_RE = re.compile(r"=\s*(?:[$€£]\s*)?$")
 
 
 def _format_calc_expr(expr: str) -> str:
@@ -122,7 +123,7 @@ def _format_calc_expr(expr: str) -> str:
 
 
 def _expand_solitary_calc_tags(text: str) -> str:
-    """Expand solitary `<<expr=val>>` tags while stripping redundant `=...<<expr=val>>` tags."""
+    """Expand solitary `<<expr=val>>` tags while stripping redundant `=[ws][currency]<<expr=val>>` tags."""
     out: list[str] = []
     cursor = 0
     for match in _CALC_TAG_RE.finditer(text):
@@ -136,7 +137,7 @@ def _expand_solitary_calc_tags(text: str) -> str:
         expr_fmt = _format_calc_expr(expr_raw)
         val = val_raw.strip()
         prev_line = text[:start].rsplit("\n", 1)[-1]
-        if prev_line.rstrip().endswith("="):
+        if _PRECEDING_EQ_RE.search(prev_line):
             out.append(text[cursor:start])
             cursor = end
             continue

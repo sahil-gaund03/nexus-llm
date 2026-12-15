@@ -891,6 +891,60 @@ def test_exp1c_solitary_calc_preservation_and_legacy_compat() -> None:
     )
 
 
+def test_exp1c_v2_preceding_eq_currency_and_calc_edge_cases() -> None:
+    # Exact live defects reported on Weng and Betty samples plus currency/whitespace/sign variations.
+    assert (
+        clean_gsm8k_answer("12/60 = $<<12/60=0.2>>0.2\n#### 0.2", preserve_solitary_calc=True)
+        == "12/60 = $0.2\n\nFinal Answer: 0.2"
+    )
+    assert (
+        clean_gsm8k_answer(
+            "100 - 50 - 30 - 15 = $<<100-50-30-15=5>>5\n#### 5",
+            preserve_solitary_calc=True,
+        )
+        == "100 - 50 - 30 - 15 = $5\n\nFinal Answer: 5"
+    )
+    assert (
+        clean_gsm8k_answer("Total =€<<10+5=15>>15\n#### 15", preserve_solitary_calc=True)
+        == "Total =€15\n\nFinal Answer: 15"
+    )
+    assert (
+        clean_gsm8k_answer("Price = £<<20-4.5=15.5>>15.5\n#### 15.5", preserve_solitary_calc=True)
+        == "Price = £15.5\n\nFinal Answer: 15.5"
+    )
+    assert (
+        clean_gsm8k_answer("Sum = <<3+4=7>>7 and =<<8-2=6>>6\n#### 6", preserve_solitary_calc=True)
+        == "Sum = 7 and =6\n\nFinal Answer: 6"
+    )
+    assert (
+        clean_gsm8k_answer("Fee =$<<2*3=6>>6 or =  $ <<4*5=20>>20\n#### 20", preserve_solitary_calc=True)
+        == "Fee =$6 or =  $ 20\n\nFinal Answer: 20"
+    )
+
+    multi_resp = (
+        "Weng earns 12/60 = $<<12/60=0.2>>0.2 per minute.\n"
+        "Working 50 minutes, she earned 0.2 * 50 = $<<0.2*50=10>>10.\n"
+        "If she works 10 extra minutes she gets <<10*0.2=2>>2 more, delta = <<10-12.5=-2.5>>-2.5.\n"
+        "Cost is $<<10-12.5=-2.5>>-2.5 net.\n"
+        "#### 9.5"
+    )
+    assert clean_gsm8k_answer(multi_resp, preserve_solitary_calc=True) == (
+        "Weng earns 12/60 = $0.2 per minute.\n"
+        "Working 50 minutes, she earned 0.2 * 50 = $10.\n"
+        "If she works 10 extra minutes she gets 10 * 0.2 = 2 more, delta = -2.5.\n"
+        "Cost is 10 - 12.5 = $-2.5 net.\n\n"
+        "Final Answer: 9.5"
+    )
+    # Non-currency legacy behavior remains unchanged when preserve_solitary_calc=False.
+    assert clean_gsm8k_answer(multi_resp, preserve_solitary_calc=False) == (
+        "Weng earns 12/60 = $0.2 per minute.\n"
+        "Working 50 minutes, she earned 0.2 * 50 = $10.\n"
+        "If she works 10 extra minutes she gets 2 more, delta = -2.5.\n"
+        "Cost is $-2.5 net.\n\n"
+        "Final Answer: 9.5"
+    )
+
+
 def test_exp1c_math_drills_disjoint_and_corpus_integration(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
