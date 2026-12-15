@@ -15,6 +15,7 @@ from nexus.data.sft import (
     clean_gsm8k_answer,
     extract_qa_pair,
     format_sft_prompt,
+    generate_math_drills,
     is_contaminated_question,
     load_benchmark_qa_questions,
     parse_smoltalk_category_targets,
@@ -859,3 +860,145 @@ def test_exp1b_decontam_content_subset_no_false_positive_regression() -> None:
         "packed 3 pencils, and mailed 5 letters; what is the combined total?",
         eval_prompts,
     )
+
+
+def test_exp1c_solitary_calc_preservation_and_legacy_compat() -> None:
+    redundant = "She travels 60 * 2.5 = <<60*2.5=150>>150 km.\n#### 150"
+    solitary = "Total is <<10+5=15>>15 apples.\n#### 15"
+    currency = "He earns $<<12*8=96>>96 today.\n#### 96"
+    trailing_dollar = "She saves <<20-5=15>>$15.\n#### 15"
+
+    # Legacy default strips all <<...>> tags identically.
+    assert clean_gsm8k_answer(redundant) == "She travels 60 * 2.5 = 150 km.\n\nFinal Answer: 150"
+    assert clean_gsm8k_answer(solitary) == "Total is 15 apples.\n\nFinal Answer: 15"
+
+    # Exp-1c mode strips redundant `= <<...>>` while expanding solitary equations cleanly.
+    assert (
+        clean_gsm8k_answer(redundant, preserve_solitary_calc=True)
+        == "She travels 60 * 2.5 = 150 km.\n\nFinal Answer: 150"
+    )
+    assert (
+        clean_gsm8k_answer(solitary, preserve_solitary_calc=True)
+        == "Total is 10 + 5 = 15 apples.\n\nFinal Answer: 15"
+    )
+    assert (
+        clean_gsm8k_answer(currency, preserve_solitary_calc=True)
+        == "He earns 12 * 8 = $96 today.\n\nFinal Answer: 96"
+    )
+    assert (
+        clean_gsm8k_answer(trailing_dollar, preserve_solitary_calc=True)
+        == "She saves (20 - 5 = 15) $15.\n\nFinal Answer: 15"
+    )
+
+
+def test_exp1c_math_drills_disjoint_and_corpus_integration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    drills_a = list(generate_math_drills(target=36, seed=42))
+    drills_b = list(generate_math_drills(target=36, seed=42))
+    assert drills_a == drills_b
+    assert len(drills_a) >= 36
+
+    bench_qs = load_benchmark_qa_questions(
+        Path(__file__).resolve().parent.parent
+        / "STAGE6A_ACCURACY_AUDIT"
+        / "benchmark"
+        / "diagnostic_benchmark.json"
+    )
+    eval_prompts = list(SFT_QA_PROMPTS) + bench_qs
+    for d in drills_a:
+        assert "#### " in d["answer"]
+        assert "2x + 5 = 15" not in d["question"]
+        assert "12 and 18" not in d["question"]
+        assert not is_contaminated_question(d["question"], eval_prompts)
+
+    smol_rows = [
+        {
+            "quality": "good",
+            "category": "information-seeking",
+            "messages": [
+                {"role": "user", "content": f"Describe physical chemistry concept {i} cleanly."},
+                {
+                    "role": "assistant",
+                    "content": f"Physical chemistry concept {i} explains reaction energetics, states of matter, and molecular bonding.",
+                },
+            ],
+        }
+        for i in range(12)
+    ]
+    gsm_rows = [
+        {
+            "question": f"Lia packs {i + 3} trays with 4 muffins each. How many muffins total?",
+            "answer": f"She has <<{i + 3}*4={(i + 3) * 4}>>{(i + 3) * 4} muffins.\n#### {(i + 3) * 4}",
+        }
+        for i in range(10)
+    ]
+
+    corpus = (
+        [r["messages"][0]["content"] + " " + r["messages"][1]["content"] for r in smol_rows]
+        + [r["question"] + " " + clean_gsm8k_answer(r["answer"], preserve_solitary_calc=True) for r in gsm_rows]
+        + [d["question"] + " " + clean_gsm8k_answer(d["answer"], preserve_solitary_calc=True) for d in drills_a]
+    )
+    tok_dir = tmp_path / "tok"
+    train_bpe_tokenizer(texts=corpus, output_dir=tok_dir, vocab_size=360, min_frequency=1)
+    tok = load_tokenizer(tok_dir / "tokenizer.json")
+    tok_meta = json.loads((tok_dir / "tokenizer_config.json").read_text(encoding="utf-8"))
+
+    manifest = build_sft_corpus(
+        output_dir=tmp_path / "exp1c_sft",
+        manifest_path=tmp_path / "exp1c_manifest.json",
+        tokenizer_sha256=tok_meta["tokenizer_sha256"],
+        smoltalk_target=12,
+        gsm8k_target=10,
+        replay_target=0,
+        seed=42,
+        val_fraction=0.2,
+        context_length=256,
+        encode_fn=lambda s: tok.encode(s).ids,
+        decontaminate_prompts=SFT_QA_PROMPTS,
+        grounded_fraction=0.0,
+        custom_streams=[("smoltalk", smol_rows, 12), ("gsm8k", gsm_rows, 10)],
+        curate_smoltalk=True,
+        max_smoltalk_train_token_share=0.50,
+        canonical_dedup=True,
+        question_only_decontam=True,
+        decontaminate_benchmark_json=Path(__file__).resolve().parent.parent
+        / "STAGE6A_ACCURACY_AUDIT"
+        / "benchmark"
+        / "diagnostic_benchmark.json",
+        preserve_solitary_calc=True,
+        math_drills_target=24,
+    )
+    assert manifest["counts"]["math_drills"] == 24
+    assert manifest["grounded_examples"] == 0
+    assert manifest["curation"]["preserve_solitary_calc"] is True
+    assert manifest["curation"]["math_drills_target"] == 24
+    assert manifest["curation"]["train_val_canonical_overlap"] == 0
+    assert manifest["curation"]["train_stats"]["source_token_shares"]["smoltalk"] <= 0.50
+
+    train_rows = [
+        json.loads(line)
+        for line in Path(manifest["sft_files"]["train_jsonl"]).open("r", encoding="utf-8")
+        if line.strip()
+    ]
+    gsm_train = [r for r in train_rows if r["source"] == "gsm8k"]
+    assert gsm_train and any("* 4 = " in r["response"] for r in gsm_train)
+    assert any(r["source"] == "math_drills" and "Final Answer: " in r["response"] for r in train_rows)
+
+    captured: dict = {}
+    monkeypatch.setattr("scripts.prepare_sft.build_sft_corpus", lambda **kw: captured.update(kw) or {"sft_files": {}})
+    prepare_sft_main(
+        [
+            "--output-dir",
+            str(tmp_path / "cli_out"),
+            "--manifest-path",
+            str(tmp_path / "cli.json"),
+            "--tokenizer-config",
+            str(tok_dir / "tokenizer_config.json"),
+            "--preserve-solitary-calc",
+            "--math-drills-target",
+            "3000",
+        ]
+    )
+    assert captured["preserve_solitary_calc"] is True
+    assert captured["math_drills_target"] == 3000

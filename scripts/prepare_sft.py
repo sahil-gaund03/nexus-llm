@@ -37,6 +37,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
     )
     parser.add_argument("--decontaminate-gsm8k-test", action="store_true")
+    parser.add_argument("--preserve-solitary-calc", action="store_true")
+    parser.add_argument("--math-drills-target", type=int, default=0)
     return parser
 
 
@@ -83,6 +85,8 @@ def main(argv: list[str] | None = None) -> None:
         question_only_decontam=question_only_decontam,
         decontaminate_benchmark_json=args.decontaminate_benchmark_json,
         decontaminate_gsm8k_test=args.decontaminate_gsm8k_test,
+        preserve_solitary_calc=args.preserve_solitary_calc,
+        math_drills_target=args.math_drills_target,
     )
     print(json.dumps(manifest["sft_files"], indent=2))
 

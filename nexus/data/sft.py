@@ -114,9 +114,60 @@ def format_sft_prompt(question: str, context: str | None = None) -> str:
     return f"Question: {q_clean}\nAnswer:"
 
 
-def clean_gsm8k_answer(text: str) -> str:
-    """Strip GSM8K calculator tags (`<<...>>`) and normalize final answer marker."""
-    cleaned = _CALC_TAG_RE.sub("", text)
+_BINARY_OP_SPACE_RE = re.compile(r"(?<=[\w)])([+\-*/])(?=[\w(])")
+
+
+def _format_calc_expr(expr: str) -> str:
+    return _WS_RE.sub(" ", _BINARY_OP_SPACE_RE.sub(r" \1 ", expr.strip())).strip()
+
+
+def _expand_solitary_calc_tags(text: str) -> str:
+    """Expand solitary `<<expr=val>>` tags while stripping redundant `=...<<expr=val>>` tags."""
+    out: list[str] = []
+    cursor = 0
+    for match in _CALC_TAG_RE.finditer(text):
+        start, end = match.span()
+        tag = match.group(0)[2:-2]
+        if "=" not in tag:
+            out.append(text[cursor:start])
+            cursor = end
+            continue
+        expr_raw, val_raw = tag.split("=", 1)
+        expr_fmt = _format_calc_expr(expr_raw)
+        val = val_raw.strip()
+        prev_line = text[:start].rsplit("\n", 1)[-1]
+        if prev_line.rstrip().endswith("="):
+            out.append(text[cursor:start])
+            cursor = end
+            continue
+
+        segment = text[cursor:start]
+        after = text[end:]
+        if val and prev_line.rstrip().endswith("$") and after.startswith(val):
+            dollar_idx = segment.rfind("$")
+            if dollar_idx != -1:
+                out.append(segment[:dollar_idx])
+                out.append(f"{expr_fmt} = ${val}")
+                cursor = end + len(val)
+                continue
+        if val and after.startswith(val):
+            out.append(segment)
+            out.append(f"{expr_fmt} = ")
+            cursor = end
+            continue
+        out.append(segment)
+        eq_note = f"({expr_fmt} = {val})" if val else f"({expr_fmt})"
+        pad_left = " " if segment and not segment[-1].isspace() else ""
+        pad_right = " " if after and not after[0].isspace() else ""
+        out.append(f"{pad_left}{eq_note}{pad_right}")
+        cursor = end
+    out.append(text[cursor:])
+    return "".join(out)
+
+
+def clean_gsm8k_answer(text: str, preserve_solitary_calc: bool = False) -> str:
+    """Strip or expand GSM8K calculator tags (`<<...>>`) and normalize final answer marker."""
+    cleaned = _expand_solitary_calc_tags(text) if preserve_solitary_calc else _CALC_TAG_RE.sub("", text)
     cleaned = _GSM8K_FINAL_RE.sub(r"\n\nFinal Answer: \1", cleaned)
     return normalize_text(cleaned, strip_boilerplate=False)
 
@@ -401,6 +452,7 @@ def _extract_qa_pair_with_reason(
     max_prompt_chars: int = 380,
     max_response_chars: int = 1150,
     curate_smoltalk: bool = False,
+    preserve_solitary_calc: bool = False,
 ) -> tuple[tuple[str, str, str] | None, str | None, str | None]:
     """Extract `(question_key, prompt, response)` along with `(reject_reason, category)`."""
     category_str: str | None = None
@@ -447,13 +499,13 @@ def _extract_qa_pair_with_reason(
             a = _strip_filler_prefix(
                 normalize_text(_strip_code_fences(a_raw), strip_boilerplate=True)
             )
-    elif source_kind == "gsm8k":
+    elif source_kind in {"gsm8k", "math_drills"}:
         q_raw = record.get("question")
         a_raw = record.get("answer")
         if not isinstance(q_raw, str) or not isinstance(a_raw, str):
-            return None, "gsm8k_malformed", None
+            return None, f"{source_kind}_malformed", None
         q = normalize_text(q_raw, strip_boilerplate=False)
-        a = clean_gsm8k_answer(a_raw)
+        a = clean_gsm8k_answer(a_raw, preserve_solitary_calc=preserve_solitary_calc)
     else:
         raise ValueError(f"Unsupported SFT source_kind: {source_kind}")
 
@@ -468,6 +520,7 @@ def extract_qa_pair(
     max_prompt_chars: int = 380,
     max_response_chars: int = 1150,
     curate_smoltalk: bool = False,
+    preserve_solitary_calc: bool = False,
 ) -> tuple[str, str, str] | None:
     """Extract and validate `(question_key, formatted_prompt, formatted_response)`."""
     pair, _, _ = _extract_qa_pair_with_reason(
@@ -476,8 +529,172 @@ def extract_qa_pair(
         max_prompt_chars=max_prompt_chars,
         max_response_chars=max_response_chars,
         curate_smoltalk=curate_smoltalk,
+        preserve_solitary_calc=preserve_solitary_calc,
     )
     return pair
+
+
+_BENCHMARK_EXCLUDED_LINEAR = frozenset({(2, 5, 15)})
+_BENCHMARK_EXCLUDED_GCD = frozenset({(12, 18), (18, 12)})
+_BENCHMARK_EXCLUDED_PCT = frozenset({(25, 80)})
+_BENCHMARK_EXCLUDED_SPEED_TIME = frozenset({(60, 2.5)})
+_WORD_AGENTS = ("Maya", "Devon", "Priya", "Liam", "Noah", "Elena", "Tara", "Omar")
+_WORD_ITEMS = ("notebooks", "pencils", "stickers", "tickets", "books", "tiles", "folders")
+
+
+def generate_math_drills(target: int, seed: int = 42) -> Iterator[dict[str, str]]:
+    """Deterministically generate 1-2 step arithmetic and algebra drills disjoint from eval items."""
+    if target <= 0:
+        return
+    rng = random.Random(seed + 101)
+    max_candidates = target * 4 + 200
+    for idx in range(max_candidates):
+        family = idx % 6
+        if family == 0:
+            # Linear equation: ax + b = c or ax - b = c
+            while True:
+                a = rng.randint(2, 12)
+                x = rng.randint(2, 25)
+                b = rng.randint(1, 35)
+                use_plus = rng.random() < 0.6
+                c = (a * x + b) if use_plus else (a * x - b)
+                if c > 0 and (not use_plus or (a, b, c) not in _BENCHMARK_EXCLUDED_LINEAR):
+                    break
+            ax_rhs = a * x
+            if use_plus:
+                eq = f"{a}x + {b} = {c}"
+                step1 = f"Subtract {b} from both sides: {a}x = {c} - {b} = {ax_rhs}."
+            else:
+                eq = f"{a}x - {b} = {c}"
+                step1 = f"Add {b} to both sides: {a}x = {c} + {b} = {ax_rhs}."
+            templates = (
+                f"Solve for x: {eq}.",
+                f"Find the value of x that satisfies {eq}.",
+                f"What is x if {eq}?",
+            )
+            q = rng.choice(templates)
+            ans = f"{step1} Divide both sides by {a}: x = {ax_rhs} / {a} = {x}.\n#### {x}"
+        elif family == 1:
+            # Multi-step arithmetic and integer/decimal rate word problems
+            if idx % 12 == 1:
+                while True:
+                    speed = rng.randrange(20, 96, 5)
+                    time_h = rng.choice((1.5, 2.0, 2.5, 3.0, 3.5, 4.5))
+                    if (speed, time_h) not in _BENCHMARK_EXCLUDED_SPEED_TIME and (speed * time_h).is_integer():
+                        break
+                dist = int(speed * time_h)
+                vehicle = rng.choice(("train", "bus", "cyclist", "ferry", "runner"))
+                q = f"A {vehicle} moves at {speed} km per hour for {time_h} hours. How far does it travel in km?"
+                ans = (
+                    f"Distance equals speed multiplied by time: "
+                    f"{speed} * {time_h} = {dist} km.\n#### {dist}"
+                )
+            else:
+                groups = rng.randint(3, 14)
+                per_group = rng.randint(4, 15)
+                extra = rng.randint(2, 18)
+                total = groups * per_group
+                name = rng.choice(_WORD_AGENTS)
+                item = rng.choice(_WORD_ITEMS)
+                if rng.random() < 0.5 and extra < total:
+                    left = total - extra
+                    q = (
+                        f"{name} packs {groups} boxes with {per_group} {item} in each box, "
+                        f"then hands out {extra} {item}. How many {item} remain?"
+                    )
+                    ans = (
+                        f"First find the total packed: {groups} * {per_group} = {total} {item}. "
+                        f"Subtract the {extra} handed out: {total} - {extra} = {left}.\n#### {left}"
+                    )
+                else:
+                    combined = total + extra
+                    q = (
+                        f"{name} collects {groups} sets of {per_group} {item} and finds {extra} more. "
+                        f"How many {item} does {name} have in total?"
+                    )
+                    ans = (
+                        f"Multiply to count the sets: {groups} * {per_group} = {total} {item}. "
+                        f"Add {extra} more: {total} + {extra} = {combined}.\n#### {combined}"
+                    )
+        elif family == 2:
+            # Greatest common divisor (excluding (12, 18))
+            while True:
+                g = rng.randint(2, 16)
+                m1 = rng.randint(2, 9)
+                m2 = rng.randint(2, 9)
+                if m1 != m2 and math.gcd(m1, m2) == 1:
+                    n1, n2 = g * m1, g * m2
+                    if (n1, n2) not in _BENCHMARK_EXCLUDED_GCD:
+                        break
+            f1 = [str(d) for d in range(1, n1 + 1) if n1 % d == 0]
+            f2 = [str(d) for d in range(1, n2 + 1) if n2 % d == 0]
+            q = rng.choice((
+                f"What is the greatest common divisor of {n1} and {n2}?",
+                f"Find the greatest common divisor (GCD) of {n1} and {n2}.",
+            ))
+            ans = (
+                f"The factors of {n1} are {', '.join(f1)}. "
+                f"The factors of {n2} are {', '.join(f2)}. "
+                f"The largest shared factor is {g}.\n#### {g}"
+            )
+        elif family == 3:
+            # Percentages (excluding 25% of 80)
+            while True:
+                pct = rng.choice((10, 15, 20, 25, 30, 40, 50, 60, 75))
+                base = rng.randrange(20, 401, 20)
+                if (pct, base) not in _BENCHMARK_EXCLUDED_PCT and (pct * base) % 100 == 0:
+                    break
+            val = (pct * base) // 100
+            dec = f"{pct / 100:.2f}".rstrip("0").rstrip(".")
+            q = f"Calculate {pct}% of {base}."
+            ans = (
+                f"Convert {pct}% to the decimal {dec}. "
+                f"Multiply by {base}: {dec} * {base} = {val}.\n#### {val}"
+            )
+        elif family == 4:
+            # Two-digit arithmetic and order of operations
+            op = idx % 3
+            if op == 0:
+                a, b, c = rng.randint(12, 95), rng.randint(11, 89), rng.randint(5, 45)
+                res = a + b - c
+                q = f"Evaluate {a} + {b} - {c}."
+                ans = f"First add {a} + {b} = {a + b}. Then subtract {c}: {a + b} - {c} = {res}.\n#### {res}"
+            elif op == 1:
+                a, b, c = rng.randint(2, 15), rng.randint(3, 18), rng.randint(4, 30)
+                res = a * b + c
+                q = f"Compute the value of {a} * {b} + {c}."
+                ans = f"Multiply first: {a} * {b} = {a * b}. Then add {c}: {a * b} + {c} = {res}.\n#### {res}"
+            else:
+                div = rng.randint(3, 14)
+                quot = rng.randint(4, 24)
+                num = div * quot
+                extra = rng.randint(3, 25)
+                res = quot + extra
+                q = f"Find ({num} / {div}) + {extra}."
+                ans = f"Divide first: {num} / {div} = {quot}. Then add {extra}: {quot} + {extra} = {res}.\n#### {res}"
+        else:
+            # Geometry & unit conversion drills
+            if idx % 2 == 0:
+                w = rng.randint(4, 25)
+                h = rng.randint(3, 20)
+                if rng.random() < 0.5:
+                    perim = 2 * (w + h)
+                    q = f"Find the perimeter of a rectangle with length {w} cm and width {h} cm."
+                    ans = f"Sum length and width: {w} + {h} = {w + h}. Multiply by 2: 2 * {w + h} = {perim} cm.\n#### {perim}"
+                else:
+                    area = w * h
+                    q = f"What is the area of a rectangle with length {w} meters and width {h} meters?"
+                    ans = f"Area equals length times width: {w} * {h} = {area} square meters.\n#### {area}"
+            else:
+                hours = rng.randint(2, 9)
+                mins_extra = rng.randint(5, 45)
+                total_mins = hours * 60 + mins_extra
+                q = f"How many total minutes are in {hours} hours and {mins_extra} minutes?"
+                ans = (
+                    f"Multiply {hours} hours by 60 minutes per hour: {hours} * 60 = {hours * 60} minutes. "
+                    f"Add {mins_extra} minutes: {hours * 60} + {mins_extra} = {total_mins}.\n#### {total_mins}"
+                )
+        yield {"question": q, "answer": ans}
 
 
 def _stream_hf_records(
@@ -634,6 +851,8 @@ def build_sft_corpus(
     decontaminate_benchmark_json: str | Path | None = None,
     decontaminate_gsm8k_test: bool = False,
     decontaminate_sources: Iterable[tuple[str, Iterable[str]]] = (),
+    preserve_solitary_calc: bool = False,
+    math_drills_target: int = 0,
 ) -> dict[str, Any]:
     """Curate leak-free, token-budgeted educational Q&A pairs + complete-sentence STEM replay."""
     if max_smoltalk_train_token_share is not None:
@@ -735,6 +954,14 @@ def build_sft_corpus(
                 gsm8k_target,
             ),
         ]
+    if math_drills_target > 0 and not any(k == "math_drills" for k, _, _ in streams):
+        streams.append(
+            (
+                "math_drills",
+                generate_math_drills(target=math_drills_target, seed=seed),
+                math_drills_target,
+            )
+        )
 
     train_entries: list[dict[str, Any]] = []
     val_entries: list[dict[str, Any]] = []
@@ -763,6 +990,7 @@ def build_sft_corpus(
                 rec,
                 kind,
                 curate_smoltalk=curate_smoltalk,
+                preserve_solitary_calc=preserve_solitary_calc,
             )
             if extracted is None:
                 if kind == "smoltalk" and curate_smoltalk and reject_reason is not None:
@@ -944,7 +1172,7 @@ def build_sft_corpus(
         non_smoltalk_tokens = sum(
             int(e["sup_tokens"])
             for e in train_entries
-            if e["row"]["source"] in {"gsm8k", "stem_replay"}
+            if e["row"]["source"] in {"gsm8k", "stem_replay", "math_drills"}
         )
         if non_smoltalk_tokens == 0:
             raise ValueError(
@@ -965,7 +1193,7 @@ def build_sft_corpus(
     val_n = len(val_entries)
     all_entries = train_entries + val_entries
     grounded_count = sum(1 for e in all_entries if e["grounded"])
-    for src in ("smoltalk", "gsm8k", "stem_replay"):
+    for src in ("smoltalk", "gsm8k", "math_drills", "stem_replay"):
         if src in counts or any(e["row"]["source"] == src for e in all_entries):
             counts[src] = sum(1 for e in all_entries if e["row"]["source"] == src)
 
@@ -1012,6 +1240,18 @@ def build_sft_corpus(
             dataset_url="https://huggingface.co/datasets/HuggingFaceTB/cosmopedia",
         ).to_metadata(),
     ]
+    if counts.get("math_drills", 0) > 0:
+        sources_meta.append(
+            SourceSpec(
+                dataset_name="local:synthetic_math_drills",
+                config_name="arithmetic_algebra_v1",
+                split="train_val",
+                max_kept_records=counts["math_drills"],
+                license_name="MIT",
+                terms_note="Disjoint 1-2 step arithmetic, rate, GCD, percent, and linear algebra drills",
+                dataset_url="https://github.com/sahil-gaund03/nexus-llm",
+            ).to_metadata()
+        )
     manifest = {
         "created_utc": datetime.now(UTC).isoformat(),
         "seed": seed,
@@ -1032,6 +1272,8 @@ def build_sft_corpus(
             "max_smoltalk_train_token_share": max_smoltalk_train_token_share,
             "canonical_dedup": canonical_dedup,
             "question_only_decontam": use_question_only_decontam,
+            "preserve_solitary_calc": preserve_solitary_calc,
+            "math_drills_target": math_drills_target,
             "smoltalk_rejected_by_reason": smoltalk_rejected_by_reason,
             "rebalance_cap_dropped": rebalance_cap_dropped,
             "duplicates_dropped_by_source": duplicates_dropped_by_source,

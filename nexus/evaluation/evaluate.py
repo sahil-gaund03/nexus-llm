@@ -130,7 +130,7 @@ def evaluate_sft_sources(
         loader = DataLoader(Subset(dataset, idxs), batch_size=batch_size, shuffle=False)
         results[src] = evaluate_model(model, loader, device=device, max_batches=max_batches)
 
-    qa_idxs = [i for i, s in enumerate(sources) if s in {"smoltalk", "gsm8k"}]
+    qa_idxs = [i for i, s in enumerate(sources) if s in {"smoltalk", "gsm8k", "math_drills"}]
     if qa_idxs and len(qa_idxs) != len(sources):
         loader = DataLoader(Subset(dataset, qa_idxs), batch_size=batch_size, shuffle=False)
         results["qa_only"] = evaluate_model(model, loader, device=device, max_batches=max_batches)
