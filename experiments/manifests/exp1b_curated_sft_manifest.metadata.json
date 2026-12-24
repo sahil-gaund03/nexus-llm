@@ -1,0 +1,107 @@
+{
+  "archive_note": "Metadata-only archival excerpt of Exp-1b manifest (sample question strings, Drive-local paths, and raw rows intentionally omitted). Source copy located outside Git in scratch/closure_audit/exp1b/manifest.json.",
+  "source_manifest_file_sha256": "0ba1b9ba264264c55d4bb8af0d0e6ea3ad13a609c992adf1bf9180b0753a318c",
+  "created_utc": "2026-12-13T09:56:42.688652+00:00",
+  "seed": 42,
+  "val_fraction": 0.05,
+  "context_length": 512,
+  "prompt_template": "Question: {question}\\nAnswer:",
+  "tokenizer_sha256": "ae74848274aeb3d09d3a19136c0874eb0380a2f8256e96bb405c0f5735ce0189",
+  "corpus_manifest_hash": "abec0b28f63a069a934097076146448409bfe8093ea21ca51c52ee492b4823b3",
+  "sources": [
+    {
+      "dataset_name": "HuggingFaceTB/smoltalk",
+      "config_name": "smol-magpie-ultra",
+      "split": "train",
+      "revision": null,
+      "max_kept_records": 3762,
+      "license_name": "Apache-2.0",
+      "dataset_url": "https://huggingface.co/datasets/HuggingFaceTB/smoltalk",
+      "accessed_utc": "2026-12-13T09:56:42.688579+00:00"
+    },
+    {
+      "dataset_name": "openai/gsm8k",
+      "config_name": "main",
+      "split": "train",
+      "revision": null,
+      "max_kept_records": 6882,
+      "license_name": "MIT",
+      "dataset_url": "https://huggingface.co/datasets/openai/gsm8k",
+      "accessed_utc": "2026-12-13T09:56:42.688624+00:00"
+    },
+    {
+      "dataset_name": "local:stem_v3_main_replay",
+      "config_name": "train_only",
+      "split": "train",
+      "revision": null,
+      "max_kept_records": 1200,
+      "license_name": "Apache-2.0 / ODC-By-1.0",
+      "dataset_url": "https://huggingface.co/datasets/HuggingFaceTB/cosmopedia",
+      "accessed_utc": "2026-12-13T09:56:42.688646+00:00"
+    }
+  ],
+  "counts": {
+    "smoltalk": 3762,
+    "gsm8k": 6882,
+    "stem_replay": 1200
+  },
+  "grounded_examples": 0,
+  "overlong_skipped": 10,
+  "decontaminated_dropped": 5,
+  "duplicates_dropped": 2359,
+  "train_val_canonical_overlap": 0,
+  "rejected": {
+    "smoltalk_excluded_data_analysis": 35477,
+    "smoltalk_low_or_missing_quality": 126909,
+    "smoltalk_other_category": 168291,
+    "smoltalk_length": 53259,
+    "smoltalk_trailing_followup": 829,
+    "smoltalk_contains_code_block": 5665,
+    "smoltalk_meta_refusal": 30,
+    "smoltalk_category_cap_reached": 12942,
+    "gsm8k": 590
+  },
+  "curation_summary": {
+    "curate_smoltalk": true,
+    "smoltalk_shuffle_buffer": 10000,
+    "smoltalk_category_targets": {
+      "information-seeking": 2000,
+      "reasoning": 1200,
+      "math": 1000
+    },
+    "max_smoltalk_train_token_share": 0.5,
+    "canonical_dedup": true,
+    "question_only_decontam": true,
+    "rebalance_cap_dropped": {},
+    "duplicates_dropped_by_source": {
+      "smoltalk": 2359
+    },
+    "decontaminated_by_eval_source": {
+      "sft_qa_prompts": 1,
+      "diagnostic_benchmark": 3,
+      "gsm8k_test": 1
+    },
+    "decontaminated_by_train_source": {
+      "smoltalk": 4,
+      "gsm8k": 1
+    },
+    "train_stats": {
+      "rows": 11329,
+      "rows_by_source": { "smoltalk": 3566, "gsm8k": 6563, "stem_replay": 1200 },
+      "source_row_shares": { "smoltalk": 0.314767, "gsm8k": 0.57931, "stem_replay": 0.105923 },
+      "supervised_tokens": 1545540,
+      "supervised_tokens_by_source": { "smoltalk": 767419, "gsm8k": 562804, "stem_replay": 215317 },
+      "source_token_shares": { "smoltalk": 0.496538, "gsm8k": 0.364147, "stem_replay": 0.139315 },
+      "smoltalk_category_counts": { "math": 951, "reasoning": 1148, "information-seeking": 1467 }
+    },
+    "val_stats": {
+      "rows": 515,
+      "rows_by_source": { "smoltalk": 196, "gsm8k": 319 },
+      "source_row_shares": { "smoltalk": 0.380583, "gsm8k": 0.619417 },
+      "supervised_tokens": 68566,
+      "supervised_tokens_by_source": { "smoltalk": 41728, "gsm8k": 26838 },
+      "source_token_shares": { "smoltalk": 0.608582, "gsm8k": 0.391418 },
+      "smoltalk_category_counts": { "math": 49, "reasoning": 52, "information-seeking": 95 }
+    }
+  }
+}

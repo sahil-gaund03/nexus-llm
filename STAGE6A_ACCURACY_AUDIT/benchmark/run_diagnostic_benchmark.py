@@ -773,6 +773,53 @@ def run_self_test(benchmark: dict[str, Any], out_path: Path) -> dict[str, Any]:
     return report
 
 
+def extract_item_completion_text(item: dict[str, Any], max_chars: int | None = None) -> str | None:
+    """Safely extract completion text from `evaluate-checkpoint` or transcript item dicts."""
+    if not isinstance(item, dict):
+        return None
+    for key in ("completion_preview", "completion", "generated_text", "output"):
+        val = item.get(key)
+        if isinstance(val, str):
+            return val[:max_chars] if max_chars is not None else val
+    return None
+
+
+def summarize_benchmark_report(
+    payload: dict[str, Any], max_chars: int = 280
+) -> dict[str, list[dict[str, Any]]]:
+    """Extract representative samples from a benchmark report without assuming optional keys."""
+    results = payload.get("results") if isinstance(payload, dict) else None
+    if not isinstance(results, dict):
+        return {"mode_a": [], "mode_b": [], "continuation": []}
+
+    extracted: dict[str, list[dict[str, Any]]] = {}
+    for mode in ("mode_a", "mode_b", "continuation"):
+        mode_block = results.get(mode)
+        raw_items = mode_block.get("items") if isinstance(mode_block, dict) else None
+        if not isinstance(raw_items, list):
+            extracted[mode] = []
+            continue
+        rows: list[dict[str, Any]] = []
+        for item in raw_items:
+            if not isinstance(item, dict):
+                continue
+            comp = extract_item_completion_text(item, max_chars=max_chars)
+            row: dict[str, Any] = {
+                "id": item.get("id"),
+                "corr": item.get("correctness"),
+                "eos": item.get("stopped_on_eos"),
+                "rep4": item.get("repeat_4gram"),
+                "comp": comp if comp is not None else "",
+                "missing_completion": comp is None,
+            }
+            if mode != "continuation":
+                row["domain"] = item.get("domain")
+                row["rel"] = item.get("relevance")
+            rows.append(row)
+        extracted[mode] = rows
+    return extracted
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Read-only Milestone 6A Diagnostic Benchmark Runner & Scorer."

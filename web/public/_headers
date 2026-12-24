@@ -1,0 +1,9 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  # Draft CSP baseline for Phase 5/6 production-origin verification.
+  # Replace <VERIFIED_HF_ORIGINS_AND_CDN_REDIRECTS> only after live deployment verification.
+  # Single-threaded SIMD WASM baseline does not enable COOP/COEP require-corp.
+  # Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' <VERIFIED_HF_ORIGINS_AND_CDN_REDIRECTS>; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';

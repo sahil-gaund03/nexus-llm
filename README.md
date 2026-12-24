@@ -1,44 +1,76 @@
 # NEXUS-LLM
 
-**NEXUS-LLM** is an educational-domain, decoder-only Transformer language model built and trained completely from random initialization in PyTorch, with a custom BPE tokenizer and a browser-based inference prototype (React + TypeScript + ONNX Runtime Web).
+**NEXUS-LLM** is an independent, educational small language model trained from scratch in PyTorch (`nexus-20m`, `17,465,088` parameters) with a custom 8,000-token ByteLevel BPE tokenizer and a client-side browser inference interface built with Next.js, React, TypeScript, Tailwind CSS 4, and ONNX Runtime Web (WASM SIMD KV cache).
 
-> **Project Reality & Scope:** NEXUS-LLM is a small educational ML systems engineering project (primary target: `NEXUS-5M`, ~5M parameters provisional). It does **not** load pretrained weights, does **not** call external LLM APIs, and is not intended to compete with frontier models.
+> **Experimental Research Notice:** NEXUS Gen-0 v0.1 uses the provisional `Exp-1b` checkpoint. It does **not** call external LLM APIs, does **not** use pretrained weights, and is **not** a general-purpose assistant. Genuine multi-step arithmetic solving on `gsm8k_test[:100]` is **0/100**, and outputs may be inaccurate, incomplete, or repetitive. Every evaluation finding—including negative results—is published openly.
 
-## Current Status
+## Current Status (Gen-0 v0.1)
 
-- **Milestone 0:** Completed & approved (specification review and environment audit).
-- **Milestone 1:** In progress (repository skeleton, pinned tooling, configuration validation, CI).
-- **Model Training:** Not started yet (no metrics or trained checkpoints exist yet).
+- **Model & Export:** `Exp-1b` (`17,465,088` params, FP32 KV-cache ONNX `78.40 MiB` + stateless fallback `78.69 MiB`) validated locally in Python and desktop Chrome (`8/8` exact greedy parity).
+- **Web Application (`web/`):** Phase 3.2 neutral monochrome UI approved locally; Next.js `15.5.31` static export (`output: "export"`), zero model preload, WebCrypto SHA-256 verification before ONNX initialization, IndexedDB display-only history, single-turn prompt isolation.
+- **Dependency Security:** `npm audit --omit=dev` reports **0 vulnerabilities** (`1` low dev-only `esbuild` advisory documented in `docs/GEN0_PHASE3_1_DEPENDENCY_SECURITY_REPORT.md`).
+- **Release Gate:** Public Hugging Face artifact upload, immutable 40-char revision URL pinning, and Cloudflare Pages deployment have **not** been executed yet.
 
 ## Repository Layout
 
-- `configs/` — Versioned YAML configurations for model architectures and training runs.
-- `nexus/` — Core Python package (`model`, `data`, `training`, `evaluation`, `export`).
+- `configs/` — YAML model and training configurations (`nexus-5m`, `nexus-20m`).
+- `nexus/` — Core Python package (`model`, `data`, `training`, `evaluation`, `inference`, `export`).
 - `tokenizer/` — Custom BPE tokenizer training scripts and metadata.
-- `scripts/` — Lightweight CLI utilities (environment checks, parameter counting, smoke tests).
-- `tests/` — Unit and integration test suite (`pytest`).
-- `notebooks/` — Google Colab training and export runbook (added in Milestone 4).
-- `docs/` — Architecture notes, data card, model card, and experiment log.
-- `experiments/` — Small run manifests and committed evaluation logs (no checkpoints).
-- `web/` — Custom React + TypeScript + Vite + Tailwind website (added in Milestones 6–7).
+- `scripts/` — CLI utilities for environment checks, validation, and diagnostics.
+- `tests/` — Python `pytest` suite (`pytest`) and export parity checks.
+- `notebooks/` — Google Colab training and evaluation runbook.
+- `web/` — Next.js App Router static site (`/` Chat, `/playground/`, `/research/`, `/benchmarks/`, `/architecture/`, `/docs/`, `/about/`) + canonical Phase 2C Web Worker (`src/inference/`).
+- `docs/` — Architecture, security/privacy, UI audit, evaluation, dependency audit, and release-readiness reports.
+- `experiments/` — Logged run metadata (no checkpoints).
 
-## Local Setup (Lightweight CPU Environment)
+## Local Development
+
+### Python Environment
 
 Requires Python 3.12+ and [`uv`](https://docs.astral.sh/uv/) (or `venv` + `pip`).
 
 ```powershell
-# Create virtual environment and install pinned dependencies
 uv sync
-
-# Run environment & config check
 uv run python scripts/check_env.py
-
-# Run tests and linter
 uv run pytest
-uv run ruff check .
 ```
 
-## License & Attribution
+### Web Application (`web/`)
 
-- Source code in this repository is licensed under the [MIT License](LICENSE).
-- Any future dataset usage and derived model artifacts are subject to the upstream corpus license and attribution requirements documented in `docs/DATA_CARD.md` and `docs/MODEL_CARD.md`.
+Requires Node.js 20.9+ (verified on Node `26.13.1`).
+
+```powershell
+cd web
+npm ci
+
+# Typecheck, bundle canonical worker + WASM, and verify tokenizer parity
+npm run typecheck
+npm run build:worker
+npm run test:tokenizer
+
+# Development server (unpinned builds display an artifact-availability notice)
+npm run dev
+
+# Production static export (outputs to web/out/)
+npm run build
+```
+
+For local end-to-end inference testing against locally exported ONNX artifacts, set `NEXT_PUBLIC_NEXUS_LOCAL_ARTIFACT_BASE=/artifacts` strictly at build time (never commit hardcoded local paths or unverified URLs).
+
+## Key Documentation
+
+- Product spec: [`NEXUS_GEN0_PRODUCT_SPEC.md`](NEXUS_GEN0_PRODUCT_SPEC.md)
+- Technical architecture: [`docs/TECHNICAL_ARCHITECTURE.md`](docs/TECHNICAL_ARCHITECTURE.md)
+- Security & privacy: [`docs/SECURITY_PRIVACY.md`](docs/SECURITY_PRIVACY.md)
+- Third-party notices: [`docs/THIRD_PARTY_NOTICES.md`](docs/THIRD_PARTY_NOTICES.md)
+- Dependency security audit: [`docs/GEN0_PHASE3_1_DEPENDENCY_SECURITY_REPORT.md`](docs/GEN0_PHASE3_1_DEPENDENCY_SECURITY_REPORT.md)
+- UI redesign & audit: [`docs/GEN0_PHASE3_2_UI_REDESIGN_REPORT.md`](docs/GEN0_PHASE3_2_UI_REDESIGN_REPORT.md)
+- System prompt evaluation: [`docs/GEN0_SYSTEM_PROMPT_EVALUATION.md`](docs/GEN0_SYSTEM_PROMPT_EVALUATION.md)
+- Release checklist: [`docs/GEN0_RELEASE_CHECKLIST.md`](docs/GEN0_RELEASE_CHECKLIST.md)
+
+## Artifact Integrity & Licensing
+
+- **Source code:** Licensed under the [MIT License](LICENSE).
+- **Third-party packages:** Summarized in [`docs/THIRD_PARTY_NOTICES.md`](docs/THIRD_PARTY_NOTICES.md).
+- **Dataset licenses:** Compliance for upstream training/eval corpora (`Cosmopedia`, `FineWeb-Edu`, `SmolTalk`, `GSM8K`) is **pending verification** against exact dataset versions and original licenses prior to public weight release.
+- **Model & tokenizer digests:** App-pinned in `web/src/config/releaseArtifacts.ts` and verified via WebCrypto SHA-256 before initialization. Checkpoints (`.pt`), ONNX files (`.onnx`), and raw datasets (`.bin`, `.jsonl`) are excluded from Git.

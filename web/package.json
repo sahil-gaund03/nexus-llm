@@ -1,0 +1,43 @@
+{
+  "name": "nexus-gen0-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:worker": "node scripts/build-worker.mjs",
+    "dev": "node scripts/build-worker.mjs && next dev",
+    "build": "node scripts/build-worker.mjs && next build",
+    "build:spike": "node scripts/build-spike.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:tokenizer": "node --test tests/tokenizer_parity.test.ts",
+    "test:browser": "node scripts/run-browser-spike.mjs",
+    "test:qa": "node scripts/run-phase3-qa.mjs"
+  },
+  "dependencies": {
+    "@tailwindcss/postcss": "4.1.18",
+    "lucide-react": "^0.542.0",
+    "next": "15.5.31",
+    "onnxruntime-web": "1.31.1",
+    "postcss": "^8.5.23",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "react-markdown": "^10.1.0",
+    "recharts": "^3.2.1",
+    "remark-gfm": "^4.0.1",
+    "tailwindcss": "4.1.18"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "$postcss",
+      "sharp": "^0.35.5"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "24.0.0",
+    "@types/react": "^19.1.12",
+    "@types/react-dom": "^19.1.9",
+    "esbuild": "0.27.3",
+    "playwright-core": "1.58.2",
+    "typescript": "5.9.3"
+  }
+}

@@ -15,6 +15,8 @@ dist/
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 
 # Large datasets, binary shards, and model checkpoints (never commit to Git)
 data/raw/
@@ -22,18 +24,25 @@ data/processed/
 *.bin
 *.npy
 *.npz
+*.jsonl
 *.pt
 *.pth
 *.ckpt
 *.safetensors
 *.onnx
 *.onnx.data
+*.onnx_data
 checkpoints/
 
 # Frontend build artifacts and dependencies
 web/node_modules/
 web/dist/
 web/.vite/
+web/.next/
+web/out/
+web/public/worker.js
+web/public/ort/
+web/tsconfig.tsbuildinfo
 
 # OS and editor noise
 .DS_Store

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NEXUS Gen-0 Canonical Worker Harness (Phase 2C)</title>
+  </head>
+  <body>
+    <h1>NEXUS Gen-0 Canonical Worker (KV default + Stateless fallback)</h1>
+    <pre id="status">NOT_LOADED</pre>
+    <script type="module">
+      const worker = new Worker("/worker.js", { type: "module" });
+      const statusEl = document.getElementById("status");
+      const listeners = [];
+      worker.onmessage = (ev) => {
+        if (ev.data.type === "status") {
+          statusEl.textContent = `${ev.data.update.state}: ${ev.data.update.detail}`;
+        }
+        for (const fn of [...listeners]) fn(ev.data);
+      };
+      worker.onerror = (err) => {
+        statusEl.textContent = `WORKER_ERROR: ${err.message}`;
+      };
+
+      function waitFor(pred, timeoutMs = 180000) {
+        return new Promise((resolve, reject) => {
+          const timer = setTimeout(() => {
+            cleanup();
+            reject(new Error("Timed out waiting for worker event"));
+          }, timeoutMs);
+          const fn = (data) => {
+            if (pred(data)) {
+              cleanup();
+              resolve(data);
+            }
+          };
+          const cleanup = () => {
+            clearTimeout(timer);
+            const i = listeners.indexOf(fn);
+            if (i >= 0) listeners.splice(i, 1);
+          };
+          listeners.push(fn);
+        });
+      }
+
+      window.__nexus = {
+        clearCache: async (cacheName) => {
+          const p = waitFor((d) => d.type === "cacheCleared");
+          worker.postMessage({ type: "clearCache", cacheName });
+          return p;
+        },
+        load: async (modelUrl, tokenizerUrl, engineMode = "kv", cacheName) => {
+          const states = [];
+          const fn = (d) => {
+            if (d.type === "status") states.push(d.update.state);
+          };
+          listeners.push(fn);
+          const p = waitFor((d) => d.type === "loaded" || d.type === "loadError", 180000);
+          worker.postMessage({
+            type: "load",
+            modelUrl,
+            tokenizerUrl,
+            wasmPaths: "/ort/",
+            engineMode,
+            cacheName,
+          });
+          const res = await p;
+          const idx = listeners.indexOf(fn);
+          if (idx >= 0) listeners.splice(idx, 1);
+          return { result: res, states };
+        },
+        doubleLoadMutexTest: async (modelUrl, tokenizerUrl, engineMode, cacheName) => {
+          const events = [];
+          const fn = (d) => {
+            if (d.type === "loaded" || d.type === "loadError") events.push(d);
+          };
+          listeners.push(fn);
+          const done = waitFor(() => events.length >= 2, 180000);
+          worker.postMessage({
+            type: "load",
+            modelUrl,
+            tokenizerUrl,
+            wasmPaths: "/ort/",
+            engineMode,
+            cacheName,
+          });
+          worker.postMessage({
+            type: "load",
+            modelUrl,
+            tokenizerUrl,
+            wasmPaths: "/ort/",
+            engineMode,
+            cacheName,
+          });
+          await done;
+          const idx = listeners.indexOf(fn);
+          if (idx >= 0) listeners.splice(idx, 1);
+          return events;
+        },
+        generate: async (requestId, question, maxNewTokens, rep = 1.12, temp = 0.0) => {
+          const p = waitFor(
+            (d) => (d.type === "done" || d.type === "generateError") && d.requestId === requestId,
+            300000,
+          );
+          worker.postMessage({
+            type: "generate",
+            requestId,
+            question,
+            maxNewTokens,
+            sampling: { temperature: temp, topK: null, repetitionPenalty: rep, penaltyScope: "generated" },
+          });
+          return p;
+        },
+        generateRawIds: async (requestId, promptIds, maxNewTokens, rep = 1.12, temp = 0.0) => {
+          const p = waitFor(
+            (d) => (d.type === "done" || d.type === "generateError") && d.requestId === requestId,
+            180000,
+          );
+          worker.postMessage({
+            type: "generateRawIds",
+            requestId,
+            promptIds,
+            maxNewTokens,
+            sampling: { temperature: temp, topK: null, repetitionPenalty: rep, penaltyScope: "generated" },
+          });
+          return p;
+        },
+        cancelAfter: async (requestId, question, maxNewTokens, afterTokens) => {
+          let seen = 0;
+          const fn = (d) => {
+            if (d.type === "token" && d.requestId === requestId) {
+              seen++;
+              if (seen === afterTokens) {
+                worker.postMessage({ type: "cancelGenerate", requestId });
+              }
+            }
+          };
+          listeners.push(fn);
+          const p = waitFor(
+            (d) => (d.type === "done" || d.type === "generateError") && d.requestId === requestId,
+            180000,
+          );
+          worker.postMessage({
+            type: "generate",
+            requestId,
+            question,
+            maxNewTokens,
+            sampling: { temperature: 0.0, topK: null, repetitionPenalty: 1.12, penaltyScope: "generated" },
+          });
+          const res = await p;
+          const i = listeners.indexOf(fn);
+          if (i >= 0) listeners.splice(i, 1);
+          return { seen, res };
+        },
+        getHeapBytes: () => (performance.memory ? performance.memory.usedJSHeapSize : null),
+      };
+    </script>
+  </body>
+</html>

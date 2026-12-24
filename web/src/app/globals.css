@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #141414;
+  --bg-sidebar: #191919;
+  --bg-surface: #1f1f1f;
+  --bg-elevated: #262626;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --ink-primary: #ececec;
+  --ink-secondary: #a3a3a3;
+  --ink-muted: #787878;
+  --btn-primary-bg: #ececec;
+  --btn-primary-fg: #141414;
+  --btn-primary-hover: #d4d4d4;
+  --accent: #60a5fa;
+  --status-ok: #22c55e;
+  --status-warn: #d97706;
+  --status-err: #f43f5e;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+}
+
+html[data-theme="light"] {
+  --bg-canvas: #ffffff;
+  --bg-sidebar: #f7f7f7;
+  --bg-surface: #f4f4f4;
+  --bg-elevated: #ffffff;
+  --bg-hover: rgba(0, 0, 0, 0.045);
+  --border: rgba(0, 0, 0, 0.085);
+  --border-strong: rgba(0, 0, 0, 0.2);
+  --ink-primary: #171717;
+  --ink-secondary: #525252;
+  --ink-muted: #737373;
+  --btn-primary-bg: #171717;
+  --btn-primary-fg: #ffffff;
+  --btn-primary-hover: #303030;
+  --accent: #2563eb;
+  --status-ok: #16a34a;
+  --status-warn: #b45309;
+  --status-err: #dc2626;
+}
+
+* {
+  box-sizing: border-box;
+  border-color: var(--border);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.nexus-prose {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--ink-primary);
+}
+.nexus-prose p {
+  margin: 0 0 0.75rem 0;
+}
+.nexus-prose p:last-child {
+  margin-bottom: 0;
+}
+.nexus-prose ul,
+.nexus-prose ol {
+  margin: 0.4rem 0 0.75rem 1.35rem;
+}
+.nexus-prose li {
+  margin-bottom: 0.25rem;
+}
+.nexus-prose pre {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  margin: 0.65rem 0;
+}
+.nexus-prose code {
+  background: var(--bg-surface);
+  border-radius: 4px;
+  padding: 0.12rem 0.35rem;
+  font-size: 0.86em;
+}
+.nexus-prose pre code {
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+}
+.nexus-prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.nexus-prose table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.65rem 0;
+  font-size: 0.85rem;
+}
+.nexus-prose th,
+.nexus-prose td {
+  border-bottom: 1px solid var(--border);
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+}
+.nexus-prose th {
+  color: var(--ink-secondary);
+  font-weight: 500;
+}

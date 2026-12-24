@@ -1,0 +1,139 @@
+{
+  "archive_note": "Metadata-only archival copy of Stage-1 stem_v3_main_manifest.json recovered read-only from Google Drive (file ID 1rAqJSzYwfenOdUSywIfSGzrAAKPtiLhS). Drive-local split paths (`split.train_path`, `split.val_path`) and redundant top-level `source` duplicate of `sources[0]` omitted; zero raw rows, sample text, credentials, or personal data included.",
+  "drive_file_id": "1rAqJSzYwfenOdUSywIfSGzrAAKPtiLhS",
+  "drive_modified_time": "2026-12-06T12:17:10.699Z",
+  "source_manifest_bytes": 7375,
+  "source_manifest_file_sha256": "2daeed7250ac3c2a6e8bfa88d0d4b556ff62847982e8a7c35fc602e8b14507d2",
+  "created_utc": "2026-12-06T12:17:10.696517+00:00",
+  "seed": 42,
+  "val_fraction": 0.05,
+  "corpus_manifest_hash": "35c29a21c2dabc4c880e33df3bdfc117dcc3307f802f3ac7c6e89b81f972c78a",
+  "tokenizer_sha256": "ae74848274aeb3d09d3a19136c0874eb0380a2f8256e96bb405c0f5735ce0189",
+  "sources": [
+    {
+      "dataset_name": "HuggingFaceTB/cosmopedia",
+      "config_name": "openstax",
+      "split": "train",
+      "revision": null,
+      "max_raw_records": 30000,
+      "max_kept_records": 10000,
+      "min_edu_score": null,
+      "exclude_audiences": ["young_children"],
+      "shuffle_buffer_size": 200,
+      "seed": 42,
+      "license_name": "Apache-2.0",
+      "terms_note": "Synthetic OpenStax-seeded academic/e-learning modules (excluding young_children)",
+      "dataset_url": "https://huggingface.co/datasets/HuggingFaceTB/cosmopedia",
+      "accessed_utc": "2026-12-06T12:17:10.696438+00:00"
+    },
+    {
+      "dataset_name": "HuggingFaceTB/cosmopedia",
+      "config_name": "khanacademy",
+      "split": "train",
+      "revision": null,
+      "max_raw_records": 24000,
+      "max_kept_records": 12000,
+      "min_edu_score": null,
+      "exclude_audiences": [],
+      "shuffle_buffer_size": 200,
+      "seed": 42,
+      "license_name": "Apache-2.0",
+      "terms_note": "Synthetic KhanAcademy-seeded lessons (shuffled stream)",
+      "dataset_url": "https://huggingface.co/datasets/HuggingFaceTB/cosmopedia",
+      "accessed_utc": "2026-12-06T12:17:10.696481+00:00"
+    },
+    {
+      "dataset_name": "HuggingFaceTB/cosmopedia",
+      "config_name": "auto_math_text",
+      "split": "train",
+      "revision": null,
+      "max_raw_records": 16000,
+      "max_kept_records": 8000,
+      "min_edu_score": null,
+      "exclude_audiences": [],
+      "shuffle_buffer_size": 200,
+      "seed": 42,
+      "license_name": "Apache-2.0",
+      "terms_note": "Synthetic mathematics & logic educational pieces",
+      "dataset_url": "https://huggingface.co/datasets/HuggingFaceTB/cosmopedia",
+      "accessed_utc": "2026-12-06T12:17:10.696499+00:00"
+    },
+    {
+      "dataset_name": "HuggingFaceFW/fineweb-edu",
+      "config_name": "sample-10BT",
+      "split": "train",
+      "revision": null,
+      "max_raw_records": 300000,
+      "max_kept_records": 25000,
+      "min_edu_score": 3.5,
+      "exclude_audiences": [],
+      "shuffle_buffer_size": null,
+      "seed": 42,
+      "license_name": "ODC-By-1.0",
+      "terms_note": "High-score (score >= 3.5) subset; subject to ODC-By 1.0 attribution and Common Crawl Terms of Use",
+      "dataset_url": "https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu",
+      "accessed_utc": "2026-12-06T12:17:10.696513+00:00"
+    }
+  ],
+  "cleaning": {
+    "min_chars": 200,
+    "max_chars": 50000,
+    "max_control_ratio": 0.01,
+    "require_language": "en",
+    "exclude_audiences": ["young_children"],
+    "strip_web_boilerplate": true
+  },
+  "split_summary": {
+    "raw_seen": 55000,
+    "kept_total": 54755,
+    "train_docs": 52012,
+    "val_docs": 2743,
+    "duplicates_dropped": 7,
+    "rejection_counts": {
+      "malformed_control_chars": 13,
+      "too_short": 98,
+      "too_long": 127
+    }
+  },
+  "leakage_overlap_count": 0,
+  "tokenizer": {
+    "algorithm": "byte_level_bpe",
+    "library": "tokenizers",
+    "library_version": "0.22.2",
+    "target_vocab_size": 8000,
+    "vocab_size": 8000,
+    "min_frequency": 2,
+    "add_prefix_space": false,
+    "special_tokens": {
+      "pad": "<|pad|>",
+      "unk": "<|unk|>",
+      "bos": "<|bos|>",
+      "eos": "<|eos|>"
+    },
+    "special_token_ids": {
+      "<|pad|>": 0,
+      "<|unk|>": 1,
+      "<|bos|>": 2,
+      "<|eos|>": 3
+    },
+    "corpus_manifest_hash": "35c29a21c2dabc4c880e33df3bdfc117dcc3307f802f3ac7c6e89b81f972c78a",
+    "tokenizer_sha256": "ae74848274aeb3d09d3a19136c0874eb0380a2f8256e96bb405c0f5735ce0189",
+    "trained_utc": "2026-12-06T12:14:52.340838+00:00"
+  },
+  "shards": {
+    "train": {
+      "split": "train",
+      "dtype": "uint16",
+      "docs": 52012,
+      "total_tokens": 54104334,
+      "shard_count": 28
+    },
+    "val": {
+      "split": "val",
+      "dtype": "uint16",
+      "docs": 2743,
+      "total_tokens": 2750819,
+      "shard_count": 2
+    }
+  }
+}
