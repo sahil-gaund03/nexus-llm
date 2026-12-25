@@ -25,7 +25,7 @@
 
 ## 2. Tokenizer Parity Test (`tokenizers==0.22.2` vs Browser TS)
 
-- Implementation: [web/src/inference/tokenizer.ts](../web/src/inference/tokenizer.ts) (ByteLevel BPE, `add_prefix_space=false`, `use_regex=true`, GPT-2 regex, special tokens `0..3`, streaming UTF-8 decoding).
+- Implementation: [web/src/inference/tokenizer.ts](../../../web/src/inference/tokenizer.ts) (ByteLevel BPE, `add_prefix_space=false`, `use_regex=true`, GPT-2 regex, special tokens `0..3`, streaming UTF-8 decoding).
 - Test: `node --test web/tests/tokenizer_parity.test.ts` — **`2 / 2` PASS (`100%` exact ID & decode match)**:
   - All `45` golden vectors (`decode(keep_special=true)` and `decode(skip_special=true)`).
   - All `3` SFT seam-pair cases (`Question: <q>\nAnswer:` + leading-space response).
@@ -36,7 +36,7 @@
 
 ## 3. End-to-End Desktop Chrome Verification Results
 
-Full test script: [web/scripts/run-browser-spike.mjs](../web/scripts/run-browser-spike.mjs); raw JSON saved to scratch `phase2_browser_spike_results.json`.
+Full test script: [web/scripts/run-browser-spike.mjs](../../../web/scripts/run-browser-spike.mjs); raw JSON saved to scratch `phase2_browser_spike_results.json`.
 
 | Test | Result | Evidence |
 | :--- | :---: | :--- |
@@ -54,7 +54,7 @@ Full test script: [web/scripts/run-browser-spike.mjs](../web/scripts/run-browser
 ## 4. Real Bug Caught & Fixed During Phase 2
 
 - **Defect:** On the first Chrome run, sending `cancelGenerate` after token `3` did **not** halt generation (`seenTokensBeforeStop = 174`, `stopReason = "eos"`). Single-threaded `onnxruntime-web/wasm` resolved `await session.run(...)` inside a microtask queue before the worker's `onmessage` macrotask could drain `cancelGenerate`.
-- **Fix:** Added a 1-line macrotask yield (`if (step > 0) await new Promise<void>((r) => setTimeout(r, 0));`) in [web/src/inference/worker.ts](../web/src/inference/worker.ts) before checking `genCancelled`.
+- **Fix:** Added a 1-line macrotask yield (`if (step > 0) await new Promise<void>((r) => setTimeout(r, 0));`) in [web/src/inference/worker.ts](../../../web/src/inference/worker.ts) before checking `genCancelled`.
 - **Re-verification:** Targeted Chrome re-test stopped cleanly at token `4` (`stopReason: "cancelled"`, `387 ms`, waiting only for the single in-flight ONNX op) and passed exact `16/16` recovery parity on `math_01`.
 
 ---

@@ -1,5 +1,5 @@
 > [!NOTE]
-> **SUPERSEDED & ARCHIVED (2026-12-25):** NEXUS Gen-0 is a personal, independent project with no faculty advisor, institutional sponsor, or college approval requirement. This document is preserved solely for historical reference and is **no longer an active release dependency**. See [GEN0_INDEPENDENT_RELEASE_RECORD.md](GEN0_INDEPENDENT_RELEASE_RECORD.md) for the active independent release record and preserved licensing/provenance disclosures.
+> **SUPERSEDED & ARCHIVED (2026-12-25):** NEXUS Gen-0 is a personal, independent project with no faculty advisor, institutional sponsor, or college approval requirement. This document is preserved solely for historical reference and is **no longer an active release dependency**. See [GEN0_INDEPENDENT_RELEASE_RECORD.md](../GEN0_INDEPENDENT_RELEASE_RECORD.md) for the active independent release record and preserved licensing/provenance disclosures.
 
 ---
 
@@ -8,7 +8,7 @@
 **Document Status:** **`PENDING REVIEW`** — **This document is NOT legal advice and NOT legal clearance.**
 **Current Model-Weight Redistribution Status:** **`UNVERIFIED`** *(no public weight upload or deployment has occurred).*
 **Date Prepared:** 2026-12-24
-**Prepared From:** [Phase 3.3.4 Attribution & Licensing Closure Audit](../NEXUS_GEN0_PHASE3_3_4_ATTRIBUTION_NOTICE_AUDIT.md)
+**Prepared From:** [Phase 3.3.4 Attribution & Licensing Closure Audit](../licensing/ATTRIBUTION_NOTICE_AUDIT_3_3_4.md)
 
 > **Purpose:** This plain-English briefing asks for faculty/institutional review and a written decision on two licensing questions and the hosting tier before NEXUS Gen-0 v0.1 is demonstrated outside a local machine or uploaded publicly.
 

@@ -22,7 +22,7 @@
 
 ## 2. Phase 1 — `fp32` ONNX Export & Artifact Integrity
 
-Exported read-only from `Exp-1b` `best_val.pt` into scratch directory (outside Git repo) using [nexus/export/export_onnx.py](../nexus/export/export_onnx.py) (`opset_version=17`, stateless `kv_cache=False`, dynamic `[batch_size, seq_len]` `input_ids`):
+Exported read-only from `Exp-1b` `best_val.pt` into scratch directory (outside Git repo) using [nexus/export/export_onnx.py](../../../nexus/export/export_onnx.py) (`opset_version=17`, stateless `kv_cache=False`, dynamic `[batch_size, seq_len]` `input_ids`):
 
 | Artifact | Bytes | Size (MiB) | SHA-256 | Notes |
 | :--- | ---: | ---: | :--- | :--- |
@@ -37,7 +37,7 @@ Exported read-only from `Exp-1b` `best_val.pt` into scratch directory (outside G
 
 ## 3. PyTorch vs. ONNX Runtime (`fp32`) Numerical Parity
 
-Validated via [nexus/export/validate_export.py](../nexus/export/validate_export.py) (`onnxruntime 1.32.0`, `CPUExecutionProvider`, `intra_op_num_threads=1`). Proposed target `max_abs_diff <= 1e-4` was **met on every tested sequence length** (`max_abs_diff_overall = 3.8147e-05`):
+Validated via [nexus/export/validate_export.py](../../../nexus/export/validate_export.py) (`onnxruntime 1.32.0`, `CPUExecutionProvider`, `intra_op_num_threads=1`). Proposed target `max_abs_diff <= 1e-4` was **met on every tested sequence length** (`max_abs_diff_overall = 3.8147e-05`):
 
 | `seq_len` (`B=1`) | `max_abs_diff` | `mean_abs_diff` | `p99_abs_diff` | `top1_argmax_match_rate` | `<= 1e-4` Target |
 | :---: | :---: | :---: | :---: | :---: | :---: |

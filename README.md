@@ -8,8 +8,8 @@
 
 - **Model & Export:** `Exp-1b` (`17,465,088` params, FP32 KV-cache ONNX `78.40 MiB` + stateless fallback `78.69 MiB`) validated locally in Python and desktop Chrome (`8/8` exact greedy parity).
 - **Web Application (`web/`):** Phase 3.2 neutral monochrome UI approved locally; Next.js `15.5.31` static export (`output: "export"`), zero model preload, WebCrypto SHA-256 verification before ONNX initialization, IndexedDB display-only history, single-turn prompt isolation.
-- **Dependency Security:** `npm audit --omit=dev` reports **0 vulnerabilities** (`1` low dev-only `esbuild` advisory documented in `docs/GEN0_PHASE3_1_DEPENDENCY_SECURITY_REPORT.md`).
-- **Release Gate:** Public Hugging Face artifact upload, immutable 40-char revision URL pinning, and Cloudflare Pages deployment have **not** been executed yet.
+- **Dependency Security:** `npm audit --omit=dev` reports **0 vulnerabilities** (`1` low dev-only `esbuild` advisory documented in [`docs/archive/phases/GEN0_PHASE3_1_DEPENDENCY_SECURITY_REPORT.md`](docs/archive/phases/GEN0_PHASE3_1_DEPENDENCY_SECURITY_REPORT.md)).
+- **Release Gate:** Frontend is live on Cloudflare Workers Static Assets (`https://nexus-llm.sahilgaund42.workers.dev/`); public Hugging Face model upload and immutable 40-char revision pinning are not yet executed (`Awaiting release`).
 
 ## Repository Layout
 
@@ -20,8 +20,9 @@
 - `tests/` — Python `pytest` suite (`pytest`) and export parity checks.
 - `notebooks/` — Google Colab training and evaluation runbook.
 - `web/` — Next.js App Router static site (`/` Chat, `/playground/`, `/research/`, `/benchmarks/`, `/architecture/`, `/docs/`, `/about/`) + canonical Phase 2C Web Worker (`src/inference/`).
-- `docs/` — Architecture, security/privacy, UI audit, evaluation, dependency audit, and release-readiness reports.
-- `experiments/` — Logged run metadata (no checkpoints).
+- `experiments/` — Logged run metadata and archived manifest excerpts (no checkpoints).
+- `STAGE6A_ACCURACY_AUDIT/` — Diagnostic benchmark runner & evidence (retained at root; referenced directly by scripts/tests).
+- `docs/` — Active reference docs, plus `licensing/`, `experiments/`, and `archive/`.
 
 ## Local Development
 
@@ -57,18 +58,16 @@ npm run build
 
 For local end-to-end inference testing against locally exported ONNX artifacts, set `NEXT_PUBLIC_NEXUS_LOCAL_ARTIFACT_BASE=/artifacts` strictly at build time (never commit hardcoded local paths or unverified URLs).
 
-## Key Documentation
+## Documentation
 
-- Product spec: [`NEXUS_GEN0_PRODUCT_SPEC.md`](NEXUS_GEN0_PRODUCT_SPEC.md)
-- Technical architecture: [`docs/TECHNICAL_ARCHITECTURE.md`](docs/TECHNICAL_ARCHITECTURE.md)
-- Security & privacy: [`docs/SECURITY_PRIVACY.md`](docs/SECURITY_PRIVACY.md)
-- Third-party notices: [`docs/THIRD_PARTY_NOTICES.md`](docs/THIRD_PARTY_NOTICES.md)
-- Data card: [`docs/DATA_CARD.md`](docs/DATA_CARD.md)
-- Independent release record: [`docs/GEN0_INDEPENDENT_RELEASE_RECORD.md`](docs/GEN0_INDEPENDENT_RELEASE_RECORD.md)
-- Dependency security audit: [`docs/GEN0_PHASE3_1_DEPENDENCY_SECURITY_REPORT.md`](docs/GEN0_PHASE3_1_DEPENDENCY_SECURITY_REPORT.md)
-- UI redesign & audit: [`docs/GEN0_PHASE3_2_UI_REDESIGN_REPORT.md`](docs/GEN0_PHASE3_2_UI_REDESIGN_REPORT.md)
-- System prompt evaluation: [`docs/GEN0_SYSTEM_PROMPT_EVALUATION.md`](docs/GEN0_SYSTEM_PROMPT_EVALUATION.md)
-- Release checklist: [`docs/GEN0_RELEASE_CHECKLIST.md`](docs/GEN0_RELEASE_CHECKLIST.md)
+| Area | Files |
+| --- | --- |
+| **Core specs & architecture** | [`PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md) · [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`TECHNICAL_ARCHITECTURE.md`](docs/TECHNICAL_ARCHITECTURE.md) · [`UI_DESIGN_SPEC.md`](docs/UI_DESIGN_SPEC.md) |
+| **Security, data & notices** | [`SECURITY_PRIVACY.md`](docs/SECURITY_PRIVACY.md) · [`DATA_CARD.md`](docs/DATA_CARD.md) · [`THIRD_PARTY_NOTICES.md`](docs/THIRD_PARTY_NOTICES.md) |
+| **Release & governance** | [`GEN0_INDEPENDENT_RELEASE_RECORD.md`](docs/GEN0_INDEPENDENT_RELEASE_RECORD.md) · [`GEN0_RELEASE_CHECKLIST.md`](docs/GEN0_RELEASE_CHECKLIST.md) |
+| **Experiments & benchmarks** | [`EXPERIMENT_COMPARISON.md`](docs/experiments/EXPERIMENT_COMPARISON.md) · [`EXPERIMENT_LOG.md`](docs/experiments/EXPERIMENT_LOG.md) · [`exp0/`](docs/experiments/exp0/) · [`exp1a/`](docs/experiments/exp1a/) · [`exp1b/`](docs/experiments/exp1b/) · [`exp1c/`](docs/experiments/exp1c/) |
+| **Licensing & provenance audits** | [`DATASET_LICENSE_AUDIT_3_3_1.md`](docs/licensing/DATASET_LICENSE_AUDIT_3_3_1.md) · [`LICENSE_REMEDIATION_3_3_2.md`](docs/licensing/LICENSE_REMEDIATION_3_3_2.md) · [`PROVENANCE_RECOVERY_3_3_3.md`](docs/licensing/PROVENANCE_RECOVERY_3_3_3.md) · [`ATTRIBUTION_NOTICE_AUDIT_3_3_4.md`](docs/licensing/ATTRIBUTION_NOTICE_AUDIT_3_3_4.md) |
+| **Historical archive** | [`docs/archive/`](docs/archive/) (`spec_v0/`, `audits/`, `phases/`, legacy 5M card & superseded sign-off) |
 
 ## Artifact Integrity & Licensing
 

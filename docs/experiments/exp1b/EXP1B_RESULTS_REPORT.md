@@ -2,7 +2,7 @@
 
 - **Executive Verdict:** **MIXED / PARTIAL PASS (Closed-Book Science & Overall Mode A Improved; Token Shrink Induced `~5.65`-Epoch Overfitting & Math/CS Remain Unresolved; STOP GATE Active Before `Exp-1c`)**
 - **Run Identity:** `git_commit: e6c1bf1`, `global_step: 2000`, `parameter_count: 17465088`, `elapsed_sec: 728.403`, `peak_cuda_mb: 6519.92`, `measured_tokens_per_sec: 50585.0`
-- **Artifacts & Integrity:** `tokenizer_sha256: ae74848274aeb3d09d3a19136c0874eb0380a2f8256e96bb405c0f5735ce0189`, `dataset_manifest_hash: abec0b28f63a069a934097076146448409bfe8093ea21ca51c52ee492b4823b3` ([EXP1B_DATASET_VALIDATION_REPORT.md](EXP1B_DATASET_VALIDATION_REPORT.md)), unchanged [training_20m_sft_v3.yaml](configs/training_20m_sft_v3.yaml) and [model_nexus_20m.yaml](configs/model_nexus_20m.yaml)
+- **Artifacts & Integrity:** `tokenizer_sha256: ae74848274aeb3d09d3a19136c0874eb0380a2f8256e96bb405c0f5735ce0189`, `dataset_manifest_hash: abec0b28f63a069a934097076146448409bfe8093ea21ca51c52ee492b4823b3` ([EXP1B_DATASET_VALIDATION_REPORT.md](EXP1B_DATASET_VALIDATION_REPORT.md)), unchanged [training_20m_sft_v3.yaml](../../../configs/training_20m_sft_v3.yaml) and [model_nexus_20m.yaml](../../../configs/model_nexus_20m.yaml)
 
 ---
 
@@ -24,7 +24,7 @@ Curating `smoltalk` (removing `data-analysis`, code blocks, trailing `?`, duplic
 
 ## 2. Full Stage-1 vs. Exp-0 vs. Exp-1a vs. Exp-1b Comparison
 
-Baselines are sourced from [EXP0_STAGE1_RESULTS.json](EXP0_BASELINE_RESULTS/EXP0_STAGE1_RESULTS.json), [EXP0_STAGE3_RESULTS.json](EXP0_BASELINE_RESULTS/EXP0_STAGE3_RESULTS.json), and [EXP1A_RESULTS_REPORT.md](EXP1A_RESULTS_REPORT.md).
+Baselines are sourced from [EXP0_STAGE1_RESULTS.json](../exp0/EXP0_STAGE1_RESULTS.json), [EXP0_STAGE3_RESULTS.json](../exp0/EXP0_STAGE3_RESULTS.json), and [EXP1A_RESULTS_REPORT.md](../exp1a/EXP1A_RESULTS_REPORT.md).
 
 ### 2.1 `stage6a_v2` Diagnostic Benchmark (`rep_penalty=1.0`, `T=0.0`, `max_new_tokens=192`)
 
@@ -93,6 +93,6 @@ Baselines are sourced from [EXP0_STAGE1_RESULTS.json](EXP0_BASELINE_RESULTS/EXP0
 
 ## 4. Recommendation & Next Gate (`Exp-1c`)
 
-Per [RECOMMENDED_IMPROVEMENT_PLAN.md](STAGE6A_ACCURACY_AUDIT/RECOMMENDED_IMPROVEMENT_PLAN.md#L81-L90):
+Per [RECOMMENDED_IMPROVEMENT_PLAN.md](../../../STAGE6A_ACCURACY_AUDIT/RECOMMENDED_IMPROVEMENT_PLAN.md#L81-L90):
 1. **Proceed to `Exp-1c` (`edu-sft-v4-math`):** Keep Exp-1b's `--grounded-fraction 0.0` + curation + canonical dedup + question-only decontam, preserve non-redundant `<<expr=val>>` arithmetic steps in `clean_gsm8k_answer`, and add ~`2k–4k` disjoint 1–2 step arithmetic/linear-algebra drills (`ax + b = c`, GCD, percentages, `speed * time`) formatted with `\n\nFinal Answer: <N>` (keeping `configs/training_20m_sft_v3.yaml` unchanged as the single-variable bridge before `Exp-2a` fixes LR `1.2e-4 -> 4e-5` & epoch count).
 2. **Hard Stop Gate:** **STOP — awaiting explicit user approval before writing `EXP1B_RESULTS_REPORT.md` to git or starting `Exp-1c`.**

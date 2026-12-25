@@ -2,7 +2,7 @@
 
 **Document status:** Technical design specification (implementation not yet authorized)
 
-**Primary specification:** [NEXUS_GEN0_PRODUCT_SPEC.md](../NEXUS_GEN0_PRODUCT_SPEC.md)
+**Primary specification:** [NEXUS_GEN0_PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 
 **Model candidate (provisional):** `nexus-20m` (`Exp-1b`, `17,465,088` parameters)
 
@@ -103,7 +103,7 @@ Inspected directly in [nexus/model/transformer.py](../nexus/model/transformer.py
 - **Ops inventory (ONNX friendliness):** Uses explicit `nn.Embedding`, `torch.arange(seq_len)`, `nn.LayerNorm`, `nn.Linear`, `nn.GELU`, `torch.matmul`, static lower-triangular `bool` buffer `causal_mask` slice `[:, :, :seq_len, :seq_len]`, `masked_fill(~causal, -inf)`, and `F.softmax`. No fused Flash/SDPA kernels, no custom CUDA ops, no data-dependent control flow.
 
 ### 3.2 Baseline Export Strategy (No KV Cache First -> Measured Optimization Later)
-Per Section 7 of [NEXUS_GEN0_PRODUCT_SPEC.md](../NEXUS_GEN0_PRODUCT_SPEC.md) and [08_WEBSITE_AND_DEPLOYMENT.txt](../08_WEBSITE_AND_DEPLOYMENT.txt):
+Per Section 7 of [NEXUS_GEN0_PRODUCT_SPEC.md](PRODUCT_SPEC.md) and [08_WEBSITE_AND_DEPLOYMENT.txt](archive/spec_v0/08_WEBSITE_AND_DEPLOYMENT.txt):
 1. **Canonical Gen-0 Runtime (`fp32` KV-Cache Unified Graph — promoted in Phase 2C):**
    - `model_kv_fp32_exp.onnx` (`82,209,937` B / `78.40 MiB`, SHA-256 `fe74d3ca44a96e5a0e73339732282d09113169a42025ad0a2e144a4db980df90`).
    - **Inputs:** `input_ids` (`int64 [B, T_new]`), `position_ids` (`int64 [B, T_new]`), and `16` flat `past_key/value_0..7` (`float32 [B, 6, T_past, 64]`; `T_past=0` on prefill).

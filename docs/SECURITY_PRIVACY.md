@@ -2,7 +2,7 @@
 
 **Document status:** Security & privacy design specification (implementation not yet authorized)
 
-**Primary specification:** [NEXUS_GEN0_PRODUCT_SPEC.md](../NEXUS_GEN0_PRODUCT_SPEC.md)
+**Primary specification:** [NEXUS_GEN0_PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 
 **Threat-model posture:** Static client-side AI web application executing pinned ML artifacts in browser sandbox, zero backend inference, zero user telemetry, strict ₹0 budget.
 

@@ -12,14 +12,14 @@ All Exp-1c dataset artifacts were built strictly in isolated Drive paths, leavin
 
 | Artifact Role | Path | Verification State |
 | :--- | :--- | :--- |
-| **Exp-1c Dataset Dir** | `/content/drive/MyDrive/nexus-llm-runs/exp1c_math_sft_data` (`sft_train.jsonl`, `sft_val.jsonl`) | Built at `9e74d0a91c8744872ad3f49878399fc2cd1eaa7b` via [prepare_sft.py](scripts/prepare_sft.py) |
+| **Exp-1c Dataset Dir** | `/content/drive/MyDrive/nexus-llm-runs/exp1c_math_sft_data` (`sft_train.jsonl`, `sft_val.jsonl`) | Built at `9e74d0a91c8744872ad3f49878399fc2cd1eaa7b` via [prepare_sft.py](../../../scripts/prepare_sft.py) |
 | **Dataset Manifest** | `/content/drive/MyDrive/nexus-llm-runs/exp1c_math_sft_manifest.json` | Verified (`corpus_manifest_hash: dde8957d...`, `grounded_examples: 0`) |
 | **Shared Stage-1 Tokenizer** | `/content/drive/MyDrive/nexus-llm-runs/stem_v3_main_tokenizer/tokenizer.json` | Read-only; SHA-256 `ae74848274aeb3d09d3a19136c0874eb0380a2f8256e96bb405c0f5735ce0189` |
 | **Intended Init Checkpoint** | `/content/drive/MyDrive/nexus-llm-runs/nexus_20m_main_run/checkpoints/best_val.pt` | Verified present; unmodified |
 | **Training Output Dir** | `/content/drive/MyDrive/nexus-llm-runs/exp1c_math_sft_run` | **Reserved empty** (`training_launched: false`) |
 | **Validation JSON** | `/content/drive/MyDrive/nexus-llm-runs/exp1c_live_results/exp1c_dataset_validation.json` | Saved; determinism, dedup, decontam, parity & token-share checks passed |
 
-**Training Config Lock ([training_20m_sft_v3.yaml](configs/training_20m_sft_v3.yaml)):** Unchanged (`run_name: nexus-20m-stem-sft-v3`, `seed: 42`, `precision: fp16`, `batch_size: 32`, `gradient_accumulation_steps: 1`, `max_steps: 2000`, `learning_rate: 0.00012`, `min_learning_rate: 0.000012`, `weight_decay: 0.05`, `warmup_steps: 100`, `grad_clip: 1.0`, `log_interval: 50`, `eval_interval: 250`, `checkpoint_interval: 250`, `checkpoint_retention: 3`), paired with unchanged [model_nexus_20m.yaml](configs/model_nexus_20m.yaml).
+**Training Config Lock ([training_20m_sft_v3.yaml](../../../configs/training_20m_sft_v3.yaml)):** Unchanged (`run_name: nexus-20m-stem-sft-v3`, `seed: 42`, `precision: fp16`, `batch_size: 32`, `gradient_accumulation_steps: 1`, `max_steps: 2000`, `learning_rate: 0.00012`, `min_learning_rate: 0.000012`, `weight_decay: 0.05`, `warmup_steps: 100`, `grad_clip: 1.0`, `log_interval: 50`, `eval_interval: 250`, `checkpoint_interval: 250`, `checkpoint_retention: 3`), paired with unchanged [model_nexus_20m.yaml](../../../configs/model_nexus_20m.yaml).
 
 ---
 
@@ -50,7 +50,7 @@ All Exp-1c dataset artifacts were built strictly in isolated Drive paths, leavin
 
 ## 3. Train vs. Validation Split & Supervised-Token Rebalance (`Exp-1b` vs. `Exp-1c`)
 
-Both `manifest["curation"]` and independent `SFTDataset` verification ([nexus/data/sft.py](nexus/data/sft.py)) matched identically (`dropped_overlong = 0`, `skipped_short = 0` on both splits). Exp-1b numbers are sourced from [EXP1B_DATASET_VALIDATION_REPORT.md](EXP1B_DATASET_VALIDATION_REPORT.md) and `comparison_vs_exp1b` in the live Colab JSON.
+Both `manifest["curation"]` and independent `SFTDataset` verification ([nexus/data/sft.py](../../../nexus/data/sft.py)) matched identically (`dropped_overlong = 0`, `skipped_short = 0` on both splits). Exp-1b numbers are sourced from [EXP1B_DATASET_VALIDATION_REPORT.md](../exp1b/EXP1B_DATASET_VALIDATION_REPORT.md) and `comparison_vs_exp1b` in the live Colab JSON.
 
 ### 3.1 Train Split (`sft_train.jsonl`)
 
@@ -91,7 +91,7 @@ Both `manifest["curation"]` and independent `SFTDataset` verification ([nexus/da
 - **Question-Only Decontamination (`decontaminated_dropped = 7`):**
   - `decontaminated_by_eval_source`: `{"sft_qa_prompts": 3, "diagnostic_benchmark": 3, "gsm8k_test": 1}`.
   - `decontaminated_by_train_source`: `{"smoltalk": 4, "gsm8k": 1, "math_drills": 2}` (`math_drills` near-matches to `SFT_QA_PROMPTS` were caught and dropped before splitting).
-  - Independent post-build scan across `SFT_QA_PROMPTS` + [diagnostic_benchmark.json](STAGE6A_ACCURACY_AUDIT/benchmark/diagnostic_benchmark.json) + `gsm8k_test` confirmed **`0` remaining overlap** (`post_build_eval_overlap: {"train": {}, "val": {}}`).
+  - Independent post-build scan across `SFT_QA_PROMPTS` + [diagnostic_benchmark.json](../../../STAGE6A_ACCURACY_AUDIT/benchmark/diagnostic_benchmark.json) + `gsm8k_test` confirmed **`0` remaining overlap** (`post_build_eval_overlap: {"train": {}, "val": {}}`).
 - **Format & Reproducibility Checks:**
   - `calc_tag_leaks_in_gsm8k_or_drills = 0` (`<<` / `>>`) on both train and val.
   - `missing_final_answer_in_gsm8k_or_drills = 0` (`Final Answer:` present on every `gsm8k` and `math_drills` row in train and val).
@@ -102,12 +102,12 @@ Both `manifest["curation"]` and independent `SFTDataset` verification ([nexus/da
 
 ## 5. Finding Requiring Review Before Training (`= $<<expr=val>>val` Stutter Defect)
 
-Inspection of the live `train.solitary_calc_samples` in Colab output revealed a real formatting bug in `_expand_solitary_calc_tags` ([nexus/data/sft.py](nexus/data/sft.py#L124-L165)):
+Inspection of the live `train.solitary_calc_samples` in Colab output revealed a real formatting bug in `_expand_solitary_calc_tags` ([nexus/data/sft.py](../../../nexus/data/sft.py#L124-L165)):
 
 - **Observed defect in 2 of 3 sampled GSM8K training rows:**
   - Sample 2 (`Weng`): `"Weng earns 12/60 = 12 / 60 = $0.2 per minute.\nWorking 50 minutes, she earned 0.2 x 50 = 0.2 * 50 = $10."`
   - Sample 3 (`Betty`): `"In the beginning, Betty has only 100 / 2 = 100 / 2 = $50.\nBetty's grandparents gave her 15 * 2 = 15 * 2 = $30.\nThis means, Betty needs 100 - 50 - 30 - 15 = 100 - 50 - 30 - 15 = $5 more."`
-- **Root cause:** Raw GSM8K frequently writes currency equations as `<lhs> = $<<expr=val>>val`. In `_expand_solitary_calc_tags` ([nexus/data/sft.py](nexus/data/sft.py#L138-L152)), the redundancy check `if prev_line.rstrip().endswith("="):` fails when `$` sits between `=` and `<<`. It then hits the `$` branch and expands `$<<12/60=0.2>>0.2` into `12 / 60 = $0.2`, duplicating the LHS expression (`12/60 = 12 / 60 = $0.2`, `100 - 50 - 30 - 15 = 100 - 50 - 30 - 15 = $5`).
+- **Root cause:** Raw GSM8K frequently writes currency equations as `<lhs> = $<<expr=val>>val`. In `_expand_solitary_calc_tags` ([nexus/data/sft.py](../../../nexus/data/sft.py#L138-L152)), the redundancy check `if prev_line.rstrip().endswith("="):` fails when `$` sits between `=` and `<<`. It then hits the `$` branch and expands `$<<12/60=0.2>>0.2` into `12 / 60 = $0.2`, duplicating the LHS expression (`12/60 = 12 / 60 = $0.2`, `100 - 50 - 30 - 15 = 100 - 50 - 30 - 15 = $5`).
 - **Secondary effect:** Expanding redundant LHS equations also inflated GSM8K token/char lengths slightly and pushed `1` borderline GSM8K row over `max_response_chars=1150` (`6,882 -> 6,881`).
 - **Impact risk:** Training a `17.47M` model on redundant `expr = expr = $val` equations wastes math token capacity and encourages equation-stuttering loops — counterproductive to Exp-1c's arithmetic goal. Fix in `_expand_solitary_calc_tags` is surgical (treat trailing `= $` / `=\s*[$€£]?$` on `prev_line` identically to trailing `=`, keeping `$val` clean when LHS `=` is already written).
 
@@ -115,7 +115,7 @@ Inspection of the live `train.solitary_calc_samples` in Colab output revealed a 
 
 ## 6. Reproducibility CLI Command & Mandatory Stop Gate
 
-Exact Colab command executed via [prepare_sft.py](scripts/prepare_sft.py):
+Exact Colab command executed via [prepare_sft.py](../../../scripts/prepare_sft.py):
 
 ```bash
 python scripts/prepare_sft.py \
@@ -145,5 +145,5 @@ python scripts/prepare_sft.py \
 
 **Mandatory Stop Gate:**
 - **STOP — `training_launched: false` and `/content/drive/MyDrive/nexus-llm-runs/exp1c_math_sft_run` remains empty.**
-- **Recommendation before training:** Approve a 2-line fix in `_expand_solitary_calc_tags` ([nexus/data/sft.py](nexus/data/sft.py)) + unit test so `12/60 = $<<12/60=0.2>>0.2` renders cleanly as `12/60 = $0.2` instead of `12/60 = 12 / 60 = $0.2`, then rebuild cleanly (e.g. `exp1c_v2_math_sft_data` or clean rebuild of `exp1c_math_sft_data`) before launching Exp-1c training.
+- **Recommendation before training:** Approve a 2-line fix in `_expand_solitary_calc_tags` ([nexus/data/sft.py](../../../nexus/data/sft.py)) + unit test so `12/60 = $<<12/60=0.2>>0.2` renders cleanly as `12/60 = $0.2` instead of `12/60 = 12 / 60 = $0.2`, then rebuild cleanly (e.g. `exp1c_v2_math_sft_data` or clean rebuild of `exp1c_math_sft_data`) before launching Exp-1c training.
 - Awaiting explicit user direction: **Option A (Recommended — fix `= $<<...>>` stutter & rebuild dataset)** or **Option B (launch training as-is on current `exp1c_math_sft_data`)**.

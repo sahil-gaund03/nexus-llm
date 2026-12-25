@@ -2,7 +2,7 @@
 
 - **Executive Verdict:** **HYPOTHESIS VALIDATED (Context-Poisoning Isolation Confirmed; STOP GATE Active Before `Exp-1b`)**
 - **Run Identity:** `git_commit: 393ac12`, `global_step: 2000`, `parameter_count: 17465088`, `elapsed_sec: 745.262`, `peak_cuda_mb: 6519.92`, `measured_tokens_per_sec: 50430.0`
-- **Artifacts & Integrity:** `tokenizer_sha256: ae74848274aeb3d09d3a19136c0874eb0380a2f8256e96bb405c0f5735ce0189`, `dataset_manifest_hash: 1127a7720367c46bf24240b670c6c879eabeb0b9a69f3e27226ed0c121f5c52e` ([EXP1A_DATASET_VALIDATION_REPORT.md](EXP1A_DATASET_VALIDATION_REPORT.md)), unchanged [training_20m_sft_v3.yaml](configs/training_20m_sft_v3.yaml) and [model_nexus_20m.yaml](configs/model_nexus_20m.yaml)
+- **Artifacts & Integrity:** `tokenizer_sha256: ae74848274aeb3d09d3a19136c0874eb0380a2f8256e96bb405c0f5735ce0189`, `dataset_manifest_hash: 1127a7720367c46bf24240b670c6c879eabeb0b9a69f3e27226ed0c121f5c52e` ([EXP1A_DATASET_VALIDATION_REPORT.md](EXP1A_DATASET_VALIDATION_REPORT.md)), unchanged [training_20m_sft_v3.yaml](../../../configs/training_20m_sft_v3.yaml) and [model_nexus_20m.yaml](../../../configs/model_nexus_20m.yaml)
 
 ---
 
@@ -21,7 +21,7 @@ Removing the `1,997` unverified post-hoc BM25 `Context:` pairs via `--grounded-f
 
 ## 2. Full Stage-1 vs. Exp-0 Stage-3 vs. Exp-1a Comparison
 
-Baselines are sourced from [EXP0_STAGE1_RESULTS.json](EXP0_BASELINE_RESULTS/EXP0_STAGE1_RESULTS.json), [EXP0_STAGE3_RESULTS.json](EXP0_BASELINE_RESULTS/EXP0_STAGE3_RESULTS.json), and [EXP0_COMPARISON.md](EXP0_BASELINE_RESULTS/EXP0_COMPARISON.md).
+Baselines are sourced from [EXP0_STAGE1_RESULTS.json](../exp0/EXP0_STAGE1_RESULTS.json), [EXP0_STAGE3_RESULTS.json](../exp0/EXP0_STAGE3_RESULTS.json), and [EXP0_COMPARISON.md](../exp0/EXP0_COMPARISON.md).
 
 ### 2.1 `stage6a_v2` Diagnostic Benchmark (`rep_penalty=1.0`, `T=0.0`, `max_new_tokens=192`)
 
@@ -133,7 +133,7 @@ Baselines are sourced from [EXP0_STAGE1_RESULTS.json](EXP0_BASELINE_RESULTS/EXP0
 ## 4. Recommendation & Next Gate (`Exp-1b`)
 
 - **Exp-1a Status:** **COMPLETE & PASSED** as an isolation experiment. Retaining Exp-1a's `0%` grounded setting (`--grounded-fraction 0.0`) is confirmed beneficial, while preserving `exp0_live_results/` and `nexus_20m_sft_v3_run/` untouched.
-- **Recommended Next Step (Per [RECOMMENDED_IMPROVEMENT_PLAN.md](STAGE6A_ACCURACY_AUDIT/RECOMMENDED_IMPROVEMENT_PLAN.md#L69-L78)):** **`Exp-1b` (`edu-sft-v4-curated-smoltalk`)** on top of Exp-1a (`grounded=0.0`) with unchanged [training_20m_sft_v3.yaml](configs/training_20m_sft_v3.yaml), targeting the remaining closed-book bottleneck:
+- **Recommended Next Step (Per [RECOMMENDED_IMPROVEMENT_PLAN.md](../../../STAGE6A_ACCURACY_AUDIT/RECOMMENDED_IMPROVEMENT_PLAN.md#L69-L78)):** **`Exp-1b` (`edu-sft-v4-curated-smoltalk`)** on top of Exp-1a (`grounded=0.0`) with unchanged [training_20m_sft_v3.yaml](../../../configs/training_20m_sft_v3.yaml), targeting the remaining closed-book bottleneck:
   1. Filter `smoltalk` noise (`data-analysis`, raw code dumps, multi-word filler preambles, and trailing-`?` follow-ups) and raise `shuffle_buffer_size >= 5000`.
   2. Cap `smoltalk` to **`<= 50%`** of supervised training tokens (down from `76.9968%`), preserving `gsm8k` and `stem_replay` untouched.
   3. Harden canonical `q_key` deduplication and **question-only** decontamination against `SFT_QA_PROMPTS` + `gsm8k_test` (without purging STEM vocabulary from `response` / `stem_replay`).

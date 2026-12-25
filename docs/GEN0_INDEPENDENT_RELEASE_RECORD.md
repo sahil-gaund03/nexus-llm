@@ -3,7 +3,7 @@
 **Date:** 2026-12-25
 **Project Type:** Personal, independent open-source educational LLM project
 **Active Approval Authority:** Project owner (no faculty advisor, institutional sponsor, or college approval applies)
-**Historical Superseded Document:** [GEN0_FACULTY_ADVISOR_SIGNOFF.md](GEN0_FACULTY_ADVISOR_SIGNOFF.md) (archived, not a release dependency)
+**Historical Superseded Document:** [GEN0_FACULTY_ADVISOR_SIGNOFF.md](archive/GEN0_FACULTY_ADVISOR_SIGNOFF.md) (archived, not a release dependency)
 **Overall Model-Weight Legal Clearance Status:** **`UNVERIFIED`** *(this record documents owner choices and open legal nuances; it is NOT formal legal advice or legal clearance).*
 
 ---

@@ -2,7 +2,7 @@
 
 **Document status:** Pre-implementation release gate template (all post-Phase-0 boxes unchecked until verified by real runs)
 
-**Primary specification:** [NEXUS_GEN0_PRODUCT_SPEC.md](../NEXUS_GEN0_PRODUCT_SPEC.md)
+**Primary specification:** [NEXUS_GEN0_PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 
 **Provisional Candidate:** `Exp-1b` (`nexus-20m`, `17,465,088` params)
 

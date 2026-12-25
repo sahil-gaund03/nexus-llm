@@ -12,14 +12,14 @@ All Exp-1b dataset artifacts were generated strictly in isolated Drive paths, le
 
 | Artifact Role | Path | Verification State |
 | :--- | :--- | :--- |
-| **Curated Dataset Dir** | `/content/drive/MyDrive/nexus-llm-runs/exp1b_curated_sft_data` (`sft_train.jsonl`, `sft_val.jsonl`) | Built at `e88e9a4` via [prepare_sft.py](scripts/prepare_sft.py) |
+| **Curated Dataset Dir** | `/content/drive/MyDrive/nexus-llm-runs/exp1b_curated_sft_data` (`sft_train.jsonl`, `sft_val.jsonl`) | Built at `e88e9a4` via [prepare_sft.py](../../../scripts/prepare_sft.py) |
 | **Dataset Manifest** | `/content/drive/MyDrive/nexus-llm-runs/exp1b_curated_sft_manifest.json` | Verified (`corpus_manifest_hash: abec0b28...`, `grounded_examples: 0`) |
 | **Shared Stage-1 Tokenizer** | `/content/drive/MyDrive/nexus-llm-runs/stem_v3_main_tokenizer/tokenizer.json` | Read-only; SHA-256 `ae74848274aeb3d09d3a19136c0874eb0380a2f8256e96bb405c0f5735ce0189` |
 | **Intended Init Checkpoint** | `/content/drive/MyDrive/nexus-llm-runs/nexus_20m_main_run/checkpoints/best_val.pt` | Verified present; unmodified |
 | **Training Output Dir** | `/content/drive/MyDrive/nexus-llm-runs/exp1b_curated_sft_run` | **Reserved empty** (`training_launched: false`) |
 | **Validation JSON** | `/content/drive/MyDrive/nexus-llm-runs/exp1b_live_results/exp1b_dataset_validation.json` | Saved; parity, dedup, decontam & token-share checks passed |
 
-**Training Config Lock ([training_20m_sft_v3.yaml](configs/training_20m_sft_v3.yaml)):** Verified unchanged (`run_name: nexus-20m-stem-sft-v3`, `seed: 42`, `precision: fp16`, `batch_size: 32`, `gradient_accumulation_steps: 1`, `max_steps: 2000`, `learning_rate: 0.00012`, `min_learning_rate: 0.000012`, `weight_decay: 0.05`, `warmup_steps: 100`, `grad_clip: 1.0`, `log_interval: 50`, `eval_interval: 250`, `checkpoint_interval: 250`, `checkpoint_retention: 3`), paired with unchanged [model_nexus_20m.yaml](configs/model_nexus_20m.yaml).
+**Training Config Lock ([training_20m_sft_v3.yaml](../../../configs/training_20m_sft_v3.yaml)):** Verified unchanged (`run_name: nexus-20m-stem-sft-v3`, `seed: 42`, `precision: fp16`, `batch_size: 32`, `gradient_accumulation_steps: 1`, `max_steps: 2000`, `learning_rate: 0.00012`, `min_learning_rate: 0.000012`, `weight_decay: 0.05`, `warmup_steps: 100`, `grad_clip: 1.0`, `log_interval: 50`, `eval_interval: 250`, `checkpoint_interval: 250`, `checkpoint_retention: 3`), paired with unchanged [model_nexus_20m.yaml](../../../configs/model_nexus_20m.yaml).
 
 ---
 
@@ -56,7 +56,7 @@ Configured via `curate_smoltalk=true`, `smoltalk_shuffle_buffer=10000`, `smoltal
 
 ## 3. Train vs. Validation Split & Supervised-Token Rebalance (`Exp-1b` vs. `Exp-1a`)
 
-Both `manifest["curation"]` and independent `SFTDataset` verification ([nexus/data/sft.py](nexus/data/sft.py)) matched identically (`dropped_overlong = 0`, `skipped_short = 0` on both splits). Baseline Exp-1a metrics are sourced from [EXP1A_DATASET_VALIDATION_REPORT.md](EXP1A_DATASET_VALIDATION_REPORT.md).
+Both `manifest["curation"]` and independent `SFTDataset` verification ([nexus/data/sft.py](../../../nexus/data/sft.py)) matched identically (`dropped_overlong = 0`, `skipped_short = 0` on both splits). Baseline Exp-1a metrics are sourced from [EXP1A_DATASET_VALIDATION_REPORT.md](../exp1a/EXP1A_DATASET_VALIDATION_REPORT.md).
 
 ### 3.1 Train Split (`sft_train.jsonl`)
 
@@ -102,7 +102,7 @@ Both `manifest["curation"]` and independent `SFTDataset` verification ([nexus/da
     3. `throughput/bandwidth` (caught against `diagnostic_benchmark`)
     4. `OSI` (caught against `diagnostic_benchmark`)
     5. `Bella bought stamps` vs. `Max bought stamps` (caught against `gsm8k_test`)
-  - Independent post-build `SFTDataset` scan across `SFT_QA_PROMPTS` + [diagnostic_benchmark.json](STAGE6A_ACCURACY_AUDIT/benchmark/diagnostic_benchmark.json) + `gsm8k_test` confirmed **`0` remaining leaks**.
+  - Independent post-build `SFTDataset` scan across `SFT_QA_PROMPTS` + [diagnostic_benchmark.json](../../../STAGE6A_ACCURACY_AUDIT/benchmark/diagnostic_benchmark.json) + `gsm8k_test` confirmed **`0` remaining leaks**.
 
 ---
 
@@ -119,7 +119,7 @@ Both `manifest["curation"]` and independent `SFTDataset` verification ([nexus/da
 
 ## 6. Reproducibility CLI Command & Mandatory Stop Gate
 
-Exact Colab command used via [prepare_sft.py](scripts/prepare_sft.py):
+Exact Colab command used via [prepare_sft.py](../../../scripts/prepare_sft.py):
 
 ```bash
 python scripts/prepare_sft.py \
@@ -147,4 +147,4 @@ python scripts/prepare_sft.py \
 
 **Mandatory Stop Gate:**
 - **STOP — `training_launched: false` and `/content/drive/MyDrive/nexus-llm-runs/exp1b_curated_sft_run` remains empty.**
-- Awaiting explicit user approval before launching Exp-1b training (`scripts/run_training.py train` with [model_nexus_20m.yaml](configs/model_nexus_20m.yaml) + [training_20m_sft_v3.yaml](configs/training_20m_sft_v3.yaml) from `/content/drive/MyDrive/nexus-llm-runs/nexus_20m_main_run/checkpoints/best_val.pt`) or committing/pushing `EXP1B_DATASET_VALIDATION_REPORT.md`.
+- Awaiting explicit user approval before launching Exp-1b training (`scripts/run_training.py train` with [model_nexus_20m.yaml](../../../configs/model_nexus_20m.yaml) + [training_20m_sft_v3.yaml](../../../configs/training_20m_sft_v3.yaml) from `/content/drive/MyDrive/nexus-llm-runs/nexus_20m_main_run/checkpoints/best_val.pt`) or committing/pushing `EXP1B_DATASET_VALIDATION_REPORT.md`.

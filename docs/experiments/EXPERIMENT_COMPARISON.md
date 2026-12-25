@@ -2,13 +2,13 @@
 
 - **Final Verdict:** **`Exp-1b` remains the strongest balanced SFT baseline overall (`science: 0.3611`, `gsm8k_test[:100]: 2/100`), while `Exp-1c v2` improved closed-book math structure and step templates (`Mode A math: 0.1528 -> 0.3333` at `rep=1.0`, `0.2083 -> 0.3750` at `rep=1.12`) without solving exact arithmetic (`0/5` held-out math, `0/100` `gsm8k_test`) and regressed closed-book science (`0.3611 -> 0.1389`).**
 - **Execution Status:** Closure audit complete under strict read-only preservation rules. Zero training launched; zero checkpoints, datasets, tokenizer files, model configs, or Git history modified, committed, or pushed (`Stage-1` SHA-256 verified unchanged at `13af876abc1089b793c59165e245479fd6c01fd494db11d80ddb8610777545cd`).
-- **Phase 2 Schema Repair Included:** Fixed `KeyError: 'completion'` root cause in [run_diagnostic_benchmark.py](STAGE6A_ACCURACY_AUDIT/benchmark/run_diagnostic_benchmark.py) via schema-safe `extract_item_completion_text` and `summarize_benchmark_report` (`completion_preview` + fallback handling) with regression test [test_diagnostic_benchmark_reporting.py](tests/test_diagnostic_benchmark_reporting.py).
+- **Phase 2 Schema Repair Included:** Fixed `KeyError: 'completion'` root cause in [run_diagnostic_benchmark.py](../../STAGE6A_ACCURACY_AUDIT/benchmark/run_diagnostic_benchmark.py) via schema-safe `extract_item_completion_text` and `summarize_benchmark_report` (`completion_preview` + fallback handling) with regression test [test_diagnostic_benchmark_reporting.py](../../tests/test_diagnostic_benchmark_reporting.py).
 
 ---
 
 ## 1. Executive Summary
 
-Three single-variable Stage-3 SFT ablations of `nexus-20m` (`17,465,088` params) were initialized identically from Stage-1 `best_val.pt` (`step=18000`) under unchanged [model_nexus_20m.yaml](configs/model_nexus_20m.yaml) and [training_20m_sft_v3.yaml](configs/training_20m_sft_v3.yaml):
+Three single-variable Stage-3 SFT ablations of `nexus-20m` (`17,465,088` params) were initialized identically from Stage-1 `best_val.pt` (`step=18000`) under unchanged [model_nexus_20m.yaml](../../configs/model_nexus_20m.yaml) and [training_20m_sft_v3.yaml](../../configs/training_20m_sft_v3.yaml):
 - **`Exp-1a` (`--grounded-fraction 0.0`):** Removed unverified post-hoc BM25 `Context:` poisoning (`76.9968%` uncurated `smoltalk` train tokens). Unlocked verified-context Mode B reading comprehension (`0.1173 -> 0.3457` at `rep=1.12`), raised `Mode A rep=1.12` EOS rate (`0.6667`), and scored `2/100` on `gsm8k_test[:100]`.
 - **`Exp-1b` (`+SmolTalk curation, <=50% token cap, canonical dedup, question-only decontam`):** Cut `smoltalk` train tokens to `49.6538%`. Raised closed-book `Mode A correctness` (`0.0741 -> 0.0895` at `1.0`, `0.1235 -> 0.1636` at `1.12`), boosted closed-book `science` (`0.1389 -> 0.3611` at `1.12`), and held `2/100` on `gsm8k_test[:100]`, at the cost of `smoltalk` val PPL drift (`4.36 -> 7.38`) across `~5.65` example passes over `11,329` rows.
 - **`Exp-1c v2` (`+solitary calc preservation w/ currency fix + 3,000 disjoint math drills`):** Reduced `smoltalk` train share to `46.2049%` (`gsm8k=33.9218%`, `math_drills=6.9094%`, `stem_replay=12.9638%`). Improved `Mode A math` step structure/relevance (`0.3333` at `1.0`; `0.3750` correctness, `0.8889` relevance, `0.8333` EOS, `0.1565` repeat at `1.12`), tied `Exp-1b` overall `Mode A rep=1.12` correctness (`0.1636`), and lowered `Mode A rep=1.12` repetition to its best level (`0.3749`). However, **`Exp-1c v2` scored `0/5` hardened math exact-match and `0/100` `gsm8k_test[:100]`**, regressed closed-book `science` (`0.3611 -> 0.1389`), and exhibited `\n\nFinal Answer:` format bleed into instruction following (`inst_01`).
@@ -40,7 +40,7 @@ Shared `tokenizer.json` downloaded from `/content/drive/MyDrive/nexus-llm-runs/s
 | **Exp-1b** | `e6c1bf1` | `abec0b28f63a069a934097076146448409bfe8093ea21ca51c52ee492b4823b3` | `0` | `11,329` | `1,545,540` (`49.65%` / `36.41%` / `0%` / `13.93%`) | `515` |
 | **Exp-1c v2** | `38bbc9e` | `92e9202ebc4ec03d9f62ecd4a8ed824ad75574abe815dddf830e7a2f76dfe4f8` | `0` | `14,193` | `1,660,904` (`46.20%` / `33.92%` / `6.91%` / `12.96%`) | `651` |
 
-*(All `Exp-1b` and `Exp-1c v2` counts match [EXP1B_DATASET_VALIDATION_REPORT.md](EXP1B_DATASET_VALIDATION_REPORT.md) and [EXP1C_V2_DATASET_VALIDATION_REPORT.md](EXP1C_V2_DATASET_VALIDATION_REPORT.md); `Exp-1c v2` `sft_val.jsonl` SHA-256 = `a26afa9c48cad8d3663c14b17b2d5c6559409aba7977cd86df417fc2da1b48e3`.)*
+*(All `Exp-1b` and `Exp-1c v2` counts match [EXP1B_DATASET_VALIDATION_REPORT.md](exp1b/EXP1B_DATASET_VALIDATION_REPORT.md) and [EXP1C_V2_DATASET_VALIDATION_REPORT.md](exp1c/EXP1C_V2_DATASET_VALIDATION_REPORT.md); `Exp-1c v2` `sft_val.jsonl` SHA-256 = `a26afa9c48cad8d3663c14b17b2d5c6559409aba7977cd86df417fc2da1b48e3`.)*
 
 ---
 

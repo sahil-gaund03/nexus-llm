@@ -12,22 +12,22 @@ All Exp-1c v2 dataset artifacts were generated in isolated Drive paths, leaving 
 
 | Artifact Role | Path | Verification State |
 | :--- | :--- | :--- |
-| **Exp-1c v2 Dataset Dir** | `/content/drive/MyDrive/nexus-llm-runs/exp1c_v2_math_sft_data` (`sft_train.jsonl`, `sft_val.jsonl`) | Rebuilt at `71afead54cb2cee523c934f951734497de54265d` via [prepare_sft.py](scripts/prepare_sft.py) |
+| **Exp-1c v2 Dataset Dir** | `/content/drive/MyDrive/nexus-llm-runs/exp1c_v2_math_sft_data` (`sft_train.jsonl`, `sft_val.jsonl`) | Rebuilt at `71afead54cb2cee523c934f951734497de54265d` via [prepare_sft.py](../../../scripts/prepare_sft.py) |
 | **Exp-1c v2 Manifest** | `/content/drive/MyDrive/nexus-llm-runs/exp1c_v2_math_sft_manifest.json` | Verified (`corpus_manifest_hash: 92e9202e...`, `grounded_examples: 0`) |
 | **Shared Stage-1 Tokenizer** | `/content/drive/MyDrive/nexus-llm-runs/stem_v3_main_tokenizer/tokenizer.json` | Read-only; SHA-256 `ae74848274aeb3d09d3a19136c0874eb0380a2f8256e96bb405c0f5735ce0189` |
 | **Intended Init Checkpoint** | `/content/drive/MyDrive/nexus-llm-runs/nexus_20m_main_run/checkpoints/best_val.pt` | Verified present; unmodified |
 | **Training Output Dir** | `/content/drive/MyDrive/nexus-llm-runs/exp1c_math_sft_run` | **Confirmed empty** (`training_launched: false`) |
 | **Validation JSON** | `/content/drive/MyDrive/nexus-llm-runs/exp1c_v2_live_results/exp1c_v2_dataset_validation.json` | Saved; parity, dedup, decontam, format & determinism checks passed |
 
-**Training Config Lock ([training_20m_sft_v3.yaml](configs/training_20m_sft_v3.yaml)):** Unchanged (`run_name: nexus-20m-stem-sft-v3`, `seed: 42`, `precision: fp16`, `batch_size: 32`, `gradient_accumulation_steps: 1`, `max_steps: 2000`, `learning_rate: 0.00012`, `min_learning_rate: 0.000012`, `weight_decay: 0.05`, `warmup_steps: 100`, `grad_clip: 1.0`, `log_interval: 50`, `eval_interval: 250`, `checkpoint_interval: 250`, `checkpoint_retention: 3`), paired with unchanged [model_nexus_20m.yaml](configs/model_nexus_20m.yaml).
+**Training Config Lock ([training_20m_sft_v3.yaml](../../../configs/training_20m_sft_v3.yaml)):** Unchanged (`run_name: nexus-20m-stem-sft-v3`, `seed: 42`, `precision: fp16`, `batch_size: 32`, `gradient_accumulation_steps: 1`, `max_steps: 2000`, `learning_rate: 0.00012`, `min_learning_rate: 0.000012`, `weight_decay: 0.05`, `warmup_steps: 100`, `grad_clip: 1.0`, `log_interval: 50`, `eval_interval: 250`, `checkpoint_interval: 250`, `checkpoint_retention: 3`), paired with unchanged [model_nexus_20m.yaml](../../../configs/model_nexus_20m.yaml).
 
 ---
 
 ## 2. Code Fix & Verification Summary (`71afead`)
 
 - **Code changes:**
-  - [sft.py](nexus/data/sft.py): Added `_PRECEDING_EQ_RE = re.compile(r"=\s*(?:[$€£]\s*)?$")` and updated `_expand_solitary_calc_tags` so calculation tags following `=` + optional whitespace + optional `$`/`€`/`£` strip cleanly without duplicating the left-hand expression.
-  - [test_sft_pipeline.py](tests/test_sft_pipeline.py): Added `test_exp1c_v2_preceding_eq_currency_and_calc_edge_cases` testing exact rendered outputs across `= $<<...>>`, `=€<<...>>`, `= £<<...>>`, `= <<...>>`, whitespace variations (`=$`, `=  $ `), negative/decimal numbers, multi-calculation responses, solitary `$` / non-currency preservation, and legacy `preserve_solitary_calc=False`.
+  - [sft.py](../../../nexus/data/sft.py): Added `_PRECEDING_EQ_RE = re.compile(r"=\s*(?:[$€£]\s*)?$")` and updated `_expand_solitary_calc_tags` so calculation tags following `=` + optional whitespace + optional `$`/`€`/`£` strip cleanly without duplicating the left-hand expression.
+  - [test_sft_pipeline.py](../../../tests/test_sft_pipeline.py): Added `test_exp1c_v2_preceding_eq_currency_and_calc_edge_cases` testing exact rendered outputs across `= $<<...>>`, `=€<<...>>`, `= £<<...>>`, `= <<...>>`, whitespace variations (`=$`, `=  $ `), negative/decimal numbers, multi-calculation responses, solitary `$` / non-currency preservation, and legacy `preserve_solitary_calc=False`.
 - **Verification before Colab rebuild:**
   - `uv run --no-sync ruff check nexus/data/sft.py` -> passed (`0` errors).
   - `git diff --check` -> exit `0`.
@@ -100,7 +100,7 @@ Original Exp-1c values match [EXP1C_DATASET_VALIDATION_REPORT.md](EXP1C_DATASET_
 ### 4.2 Full Validation Gate Checklist
 
 - **Canonical dedup & split overlap:** `train_val_canonical_overlap = 0`; `duplicates_dropped_by_source = {"smoltalk": 2359, "math_drills": 1379}`.
-- **Question-only decontamination & post-build eval overlap:** `decontaminated_by_eval_source = {"sft_qa_prompts": 3, "diagnostic_benchmark": 3, "gsm8k_test": 1}`; independent post-build scan across `SFT_QA_PROMPTS` + [diagnostic_benchmark.json](STAGE6A_ACCURACY_AUDIT/benchmark/diagnostic_benchmark.json) + `gsm8k_test` found **`0` leaks** (`{"train": {}, "val": {}}`).
+- **Question-only decontamination & post-build eval overlap:** `decontaminated_by_eval_source = {"sft_qa_prompts": 3, "diagnostic_benchmark": 3, "gsm8k_test": 1}`; independent post-build scan across `SFT_QA_PROMPTS` + [diagnostic_benchmark.json](../../../STAGE6A_ACCURACY_AUDIT/benchmark/diagnostic_benchmark.json) + `gsm8k_test` found **`0` leaks** (`{"train": {}, "val": {}}`).
 - **Missing `Final Answer:` markers:** `0` on train and `0` on val across `gsm8k` and `math_drills`.
 - **Calculation-tag leaks (`<<` / `>>`):** `0` on train and `0` on val across `gsm8k` and `math_drills`.
 - **Deterministic hashes:** `train_sha256_match = true`, `val_sha256_match = true`.
@@ -111,7 +111,7 @@ Original Exp-1c values match [EXP1C_DATASET_VALIDATION_REPORT.md](EXP1C_DATASET_
 
 ## 5. Reproducibility CLI Command & Mandatory Stop Gate
 
-Exact Colab command executed via [prepare_sft.py](scripts/prepare_sft.py):
+Exact Colab command executed via [prepare_sft.py](../../../scripts/prepare_sft.py):
 
 ```bash
 python scripts/prepare_sft.py \
@@ -141,4 +141,4 @@ python scripts/prepare_sft.py \
 
 **Mandatory Stop Gate:**
 - **STOP — `training_launched: false` and `/content/drive/MyDrive/nexus-llm-runs/exp1c_math_sft_run` remains empty.**
-- Awaiting explicit user approval before committing/pushing `EXP1C_V2_DATASET_VALIDATION_REPORT.md` or launching Exp-1c v2 training (`scripts/run_training.py train` with [model_nexus_20m.yaml](configs/model_nexus_20m.yaml) + [training_20m_sft_v3.yaml](configs/training_20m_sft_v3.yaml) initialized from `/content/drive/MyDrive/nexus-llm-runs/nexus_20m_main_run/checkpoints/best_val.pt` against `/content/drive/MyDrive/nexus-llm-runs/exp1c_v2_math_sft_data`).
+- Awaiting explicit user approval before committing/pushing `EXP1C_V2_DATASET_VALIDATION_REPORT.md` or launching Exp-1c v2 training (`scripts/run_training.py train` with [model_nexus_20m.yaml](../../../configs/model_nexus_20m.yaml) + [training_20m_sft_v3.yaml](../../../configs/training_20m_sft_v3.yaml) initialized from `/content/drive/MyDrive/nexus-llm-runs/nexus_20m_main_run/checkpoints/best_val.pt` against `/content/drive/MyDrive/nexus-llm-runs/exp1c_v2_math_sft_data`).

@@ -4,7 +4,7 @@
 
 **Target release:** NEXUS Gen-0 v0.1
 
-**Primary specification:** [NEXUS_GEN0_PRODUCT_SPEC.md](../NEXUS_GEN0_PRODUCT_SPEC.md)
+**Primary specification:** [NEXUS_GEN0_PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 
 **Design aesthetic:** Premium, restrained dark-first AI research lab (`dark` default, user-toggleable `light` theme)
 

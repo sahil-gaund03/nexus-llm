@@ -7,12 +7,12 @@
 ## 1. Files Modified & Created
 
 - **Modified:**
-  - [web/src/config/releaseArtifacts.ts](../web/src/config/releaseArtifacts.ts) — pinned both `kvModel` (`fe74d3ca...`, default) and `statelessModel` (`248ec106...`, fallback/reference) plus `tokenizer` (`ae748482...`).
-  - [web/src/inference/worker.ts](../web/src/inference/worker.ts) — promoted unified KV-cache engine (`engineMode: "kv" | "stateless"`, default `"kv"`) reusing `loader.ts`, Cache API, WebCrypto SHA-256 verification before ORT init, `isLoading`/`activeGenId` mutexes, macrotask cancel yield, fresh per-request KV state, and strict `finally` tensor disposal.
-  - [web/spike/index.html](../web/spike/index.html) — updated minimal test bridge (`window.__nexus`) with `engineMode` & `doubleLoadMutexTest`.
-  - [docs/TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md) — updated Section 3.2 to document promoted KV default + preserved stateless fallback.
+  - [web/src/config/releaseArtifacts.ts](../../../web/src/config/releaseArtifacts.ts) — pinned both `kvModel` (`fe74d3ca...`, default) and `statelessModel` (`248ec106...`, fallback/reference) plus `tokenizer` (`ae748482...`).
+  - [web/src/inference/worker.ts](../../../web/src/inference/worker.ts) — promoted unified KV-cache engine (`engineMode: "kv" | "stateless"`, default `"kv"`) reusing `loader.ts`, Cache API, WebCrypto SHA-256 verification before ORT init, `isLoading`/`activeGenId` mutexes, macrotask cancel yield, fresh per-request KV state, and strict `finally` tensor disposal.
+  - [web/spike/index.html](../../../web/spike/index.html) — updated minimal test bridge (`window.__nexus`) with `engineMode` & `doubleLoadMutexTest`.
+  - [docs/TECHNICAL_ARCHITECTURE.md](../../TECHNICAL_ARCHITECTURE.md) — updated Section 3.2 to document promoted KV default + preserved stateless fallback.
 - **Created:**
-  - [web/scripts/run-browser-regression.mjs](../web/scripts/run-browser-regression.mjs) — full Phase 2C Chrome regression suite.
+  - [web/scripts/run-browser-regression.mjs](../../../web/scripts/run-browser-regression.mjs) — full Phase 2C Chrome regression suite.
   - [docs/GEN0_PHASE2C_INTEGRATION_REPORT.md](GEN0_PHASE2C_INTEGRATION_REPORT.md) — this report.
 - **Preserved untouched:** `worker_kv_exp.ts`, `export_onnx_kv_exp.py`, `export_onnx.py`, `validate_export.py`, `model_fp32.onnx`, and `model_kv_fp32_exp.onnx`.
 

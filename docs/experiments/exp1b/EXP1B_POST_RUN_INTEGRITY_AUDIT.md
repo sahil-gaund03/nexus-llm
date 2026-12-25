@@ -21,14 +21,14 @@ Exp-1b executed faithfully as a **non-overwriting, single-variable Stage-3 SFT a
 ### 2.1 Initialization Checkpoint & Why Stage-1 Was Used Instead of Exp-1a
 - **Actual Initialization Path:** `/content/drive/MyDrive/nexus-llm-runs/nexus_20m_main_run/checkpoints/best_val.pt` (Stage-1 pretrained checkpoint, `global_step=18000`, `parameter_count=17465088`, `best_val_loss=2.960358`, `perplexity=19.3049`; Colab stdout: `Starting fresh Exp-1b run initialized from /content/drive/MyDrive/nexus-llm-runs/nexus_20m_main_run/checkpoints/best_val.pt`).
 - **Why Stage-1 `best_val.pt` Was Used Instead of `Exp-1a`'s Checkpoint:**
-  - In [RECOMMENDED_IMPROVEMENT_PLAN.md](STAGE6A_ACCURACY_AUDIT/RECOMMENDED_IMPROVEMENT_PLAN.md#L69-L78), `line 72` states: `Baseline checkpoint: Exp-1a winner checkpoint (run trained from Stage-1 best_val.pt).` That designates `Exp-1a` as the **evaluation comparison baseline**, while the parenthetical `(run trained from Stage-1 best_val.pt)` specifies that every `Exp-1*` data ablation restarts training weights cleanly from **Stage-1 `best_val.pt`**.
+  - In [RECOMMENDED_IMPROVEMENT_PLAN.md](../../../STAGE6A_ACCURACY_AUDIT/RECOMMENDED_IMPROVEMENT_PLAN.md#L69-L78), `line 72` states: `Baseline checkpoint: Exp-1a winner checkpoint (run trained from Stage-1 best_val.pt).` That designates `Exp-1a` as the **evaluation comparison baseline**, while the parenthetical `(run trained from Stage-1 best_val.pt)` specifies that every `Exp-1*` data ablation restarts training weights cleanly from **Stage-1 `best_val.pt`**.
   - Initializing `Exp-1b` from `Exp-1a`'s already fine-tuned SFT weights (`step=2000`, `stage1_retention` already drifted from `19.30 -> 30.09` under `77%` uncurated `smoltalk`) would stack `4,000` cumulative SFT steps and retain `Exp-1a` conditioning, invalidating single-variable causal attribution.
 - **Lineage Verdict:** **Valid single-variable SFT branch from Stage-1** (`Exp-0`, `Exp-1a`, and `Exp-1b` all share identical Stage-1 `best_val.pt` starting weights and can be cleanly compared as parallel SFT treatments).
 
 ### 2.2 Checkpoint Metadata & Integrity Verification
 - **Load-Time Invariants Verified (`nexus/training/train.py:118-146`):** `--init-from` verifies matching `tokenizer_sha256` (`ae748482...`) and all `7` architectural fields (`vocab_size=8000`, `context_length=512`, `n_layers=8`, `n_heads=6`, `d_model=384`, `d_ff=1536`, `weight_tying=True`) before training starts at `global_step=0`.
 - **Stage-1 Input Checkpoint (`nexus_20m_main_run/checkpoints/best_val.pt`):**
-  - Verified metadata ([nexus_20m_stem_main_report.json](experiments/logs/nexus_20m_stem_main_report.json)): `global_step=18000`, `parameter_count=17465088`, `tokenizer_sha256=ae748482...`, `dataset_manifest_hash=35c29a21c2dabc4c880e33df3bdfc117dcc3307f802f3ac7c6e89b81f972c78a`.
+  - Verified metadata ([nexus_20m_stem_main_report.json](../../../experiments/logs/nexus_20m_stem_main_report.json)): `global_step=18000`, `parameter_count=17465088`, `tokenizer_sha256=ae748482...`, `dataset_manifest_hash=35c29a21c2dabc4c880e33df3bdfc117dcc3307f802f3ac7c6e89b81f972c78a`.
   - Binary `.pt` file SHA-256: **`UNAVAILABLE LOCALLY (Drive-gated)`** (`nexus/training/checkpoint.py:78-96` does not write a `.pt` file digest, and no `sha256sum *.pt` was logged on Drive).
 - **Exp-1b Output Checkpoint (`exp1b_curated_sft_run/checkpoints/best_val.pt`):**
   - Verified runtime metadata: `global_step=2000`, `parameter_count=17465088`, `best_val_loss=1.752877`, `tokenizer_sha256=ae748482...`, `dataset_manifest_hash=abec0b28f63a069a934097076146448409bfe8093ea21ca51c52ee492b4823b3`.
@@ -39,7 +39,7 @@ Exp-1b executed faithfully as a **non-overwriting, single-variable Stage-3 SFT a
 ## 3. Dataset Identity, Provenance, Curation & Split Verification
 
 - **Manifest & Files:** `/content/drive/MyDrive/nexus-llm-runs/exp1b_curated_sft_manifest.json`, `/content/drive/MyDrive/nexus-llm-runs/exp1b_curated_sft_data/sft_train.jsonl`, and `/content/drive/MyDrive/nexus-llm-runs/exp1b_curated_sft_data/sft_val.jsonl`.
-- **Manifest Hash Chain:** `corpus_manifest_hash` ([nexus/data/sft.py:1034](nexus/data/sft.py#L1034)) = SHA-256 of `sft_train.jsonl` = **`abec0b28f63a069a934097076146448409bfe8093ea21ca51c52ee492b4823b3`**, exact match across `exp1b_curated_sft_manifest.json`, `run_metadata.json`, and `exp1b_summary.json` (distinct from `Exp-1a`'s `1127a772...` and `Exp-0`'s `6f8f74c1...`).
+- **Manifest Hash Chain:** `corpus_manifest_hash` ([nexus/data/sft.py:1034](../../../nexus/data/sft.py#L1034)) = SHA-256 of `sft_train.jsonl` = **`abec0b28f63a069a934097076146448409bfe8093ea21ca51c52ee492b4823b3`**, exact match across `exp1b_curated_sft_manifest.json`, `run_metadata.json`, and `exp1b_summary.json` (distinct from `Exp-1a`'s `1127a772...` and `Exp-0`'s `6f8f74c1...`).
 - **Tokenizer Hash:** `ae74848274aeb3d09d3a19136c0874eb0380a2f8256e96bb405c0f5735ce0189` (identical across Stage-1, Stage-3, Exp-1a, Exp-1b).
 - **Approved Exp-1b Curation Verified:** `grounded_examples=0`, `curate_smoltalk=true`, `smoltalk_shuffle_buffer=10000`, `smoltalk_category_targets={"information-seeking": 2000, "reasoning": 1200, "math": 1000}`, `max_smoltalk_train_token_share=0.5`, `canonical_dedup=true`, `question_only_decontam=true`.
 - **SmolTalk Filtering Rules & Exclusions (`403,402` rejected over `600k` raw scan; `3,762` kept across splits):**
@@ -74,7 +74,7 @@ Exp-1b executed faithfully as a **non-overwriting, single-variable Stage-3 SFT a
 
 ## 4. Training Metadata & Non-Overwriting Isolation
 
-- **Why `run_name` Remains `nexus-20m-stem-sft-v3`:** `nexus/training/train.py:296` copies `"run_name": training_config.run_name` directly from the YAML file passed to `--train-config`. Because `Exp-1b` locked [training_20m_sft_v3.yaml](configs/training_20m_sft_v3.yaml) unchanged, `run_metadata.json` records `nexus-20m-stem-sft-v3` despite targeting Exp-1b.
+- **Why `run_name` Remains `nexus-20m-stem-sft-v3`:** `nexus/training/train.py:296` copies `"run_name": training_config.run_name` directly from the YAML file passed to `--train-config`. Because `Exp-1b` locked [training_20m_sft_v3.yaml](../../../configs/training_20m_sft_v3.yaml) unchanged, `run_metadata.json` records `nexus-20m-stem-sft-v3` despite targeting Exp-1b.
 - **Confirmed Training Settings (`training_20m_sft_v3.yaml` == Colab `run_metadata.json`):** `seed=42`, `device=auto` (`cuda` / `Tesla T4`), `precision=fp16` (`torch.float16`), `batch_size=32`, `gradient_accumulation_steps=1`, `max_steps=2000`, `learning_rate=0.00012`, `min_learning_rate=1.2e-05`, `weight_decay=0.05`, `warmup_steps=100`, `grad_clip=1.0`, `log_interval=50`, `eval_interval=250`, `checkpoint_interval=250`, `checkpoint_retention=3`.
 - **Unique & Non-Overwriting Directories Verified:** `exp1b_curated_sft_run/` and `exp1b_live_results/` were verified distinct from `nexus_20m_main_run`, `nexus_20m_sft_v3_run`, `nexus_20m_sft_run`, `exp1a_no_ground_run`, `exp0_live_results`, and `exp1a_live_results`.
 
@@ -85,7 +85,7 @@ Exp-1b executed faithfully as a **non-overwriting, single-variable Stage-3 SFT a
 ### 5.1 Prompting, Decoding & Scoring Parity
 - **Mode A vs. Mode B (`STAGE6A_ACCURACY_AUDIT/benchmark/run_diagnostic_benchmark.py:628-665`):**
   - Mode A formats `27` fixed questions as `"Question: {q}\nAnswer:"` (closed-book). Mode B prepends verified `reference_context` as `"Context: {ref}\nQuestion: {q}\nAnswer:"` (bypassing Stage-1 BM25). Continuation runs `6` raw prefix prompts.
-  - Note: `eval_report.json`'s `grounded_qa_samples` ([scripts/run_training.py:357-362](scripts/run_training.py#L357-L362)) still queries Stage-1 `BM25PassageRetriever(..., max_docs=25_000, min_matched_terms=2, min_score=0.0)`, which continues to retrieve off-topic passages—distinct from Mode B.
+  - Note: `eval_report.json`'s `grounded_qa_samples` ([scripts/run_training.py:357-362](../../../scripts/run_training.py#L357-L362)) still queries Stage-1 `BM25PassageRetriever(..., max_docs=25_000, min_matched_terms=2, min_score=0.0)`, which continues to retrieve off-topic passages—distinct from Mode B.
 - **Identical Decoding & Scorer Conditions Confirmed (`Exp-1a` vs. `Exp-1b`):**
   - `stage6a_v2`: Both checkpoints ran identical deterministic greedy decoding (`temperature=0.0`, `top_k=None`, `max_new_tokens=192`, `penalty_scope="generated"`, `seed=42+idx`) under separate `repetition_penalty=1.0` and `1.12`, scored with identical `score_item_completion`.
   - `gsm8k_test[:100]`: Both ran identical greedy decoding (`T=0.0`, `rep_penalty=1.0`, `max_new_tokens=192`, `seed=42`) evaluated by both repo `extract_numeric_final_answer` (`182`) and hardened `extract_numeric_hardened` (`2/100` = `0.02` on both extractors).

@@ -20,10 +20,10 @@
 
 ## 2. Experimental Implementation & Artifact Locations
 
-- **Python experimental exporter & parity validator:** [nexus/export/export_onnx_kv_exp.py](../nexus/export/export_onnx_kv_exp.py) (`ruff check` passed).
+- **Python experimental exporter & parity validator:** [nexus/export/export_onnx_kv_exp.py](../../../nexus/export/export_onnx_kv_exp.py) (`ruff check` passed).
 - **Browser experimental worker & spike harness (isolated from stateless baseline):**
-  - [web/src/inference/worker_kv_exp.ts](../web/src/inference/worker_kv_exp.ts) (`dist/kv/worker_kv.js` = `122.8 kB`, `tsc --noEmit` passed).
-  - [web/scripts/build-kv-spike.mjs](../web/scripts/build-kv-spike.mjs), [web/spike/index_kv.html](../web/spike/index_kv.html), [web/scripts/run-browser-kv-spike.mjs](../web/scripts/run-browser-kv-spike.mjs).
+  - [web/src/inference/worker_kv_exp.ts](../../../web/src/inference/worker_kv_exp.ts) (`dist/kv/worker_kv.js` = `122.8 kB`, `tsc --noEmit` passed).
+  - [web/scripts/build-kv-spike.mjs](../../../web/scripts/build-kv-spike.mjs), [web/spike/index_kv.html](../../../web/spike/index_kv.html), [web/scripts/run-browser-kv-spike.mjs](../../../web/scripts/run-browser-kv-spike.mjs).
 - **Scratch artifacts (separate from baseline `gen0_export_exp1b/`):** `C:\Users\sahil\.gemini\antigravity\brain\326f1108-d5dc-42d9-a8d9-a26f16748865\scratch\gen0_export_exp1b_kv\`
   - `model_kv_fp32_exp.onnx`: **`82,209,937` bytes (`78.40 MiB`)**, SHA-256 `fe74d3ca44a96e5a0e73339732282d09113169a42025ad0a2e144a4db980df90` (`305,906` bytes smaller than stateless `82,515,843` bytes).
   - `kv_parity_report.json` & `phase2b_browser_kv_results.json`.

@@ -30,16 +30,16 @@
 ## 2. Evidence Inspected
 
 ### 2.1 Repository Files & Archived Manifests
-1. [NEXUS_GEN0_DATASET_LICENSE_AUDIT.md](NEXUS_GEN0_DATASET_LICENSE_AUDIT.md) — Phase 3.3.1 audit.
-2. [NEXUS_GEN0_LICENSE_REMEDIATION_REPORT.md](NEXUS_GEN0_LICENSE_REMEDIATION_REPORT.md) — Phase 3.3.2 remediation prep.
-3. [NEXUS_GEN0_PHASE3_3_3_PROVENANCE_RECOVERY.md](NEXUS_GEN0_PHASE3_3_3_PROVENANCE_RECOVERY.md) — Phase 3.3.3 Drive recovery report.
-4. [experiments/manifests/stem_v3_main_manifest.metadata.json](experiments/manifests/stem_v3_main_manifest.metadata.json) — Stage-1 archive (`corpus_manifest_hash = 35c29a21…`, raw file SHA-256 `2daeed72…`, `created_utc = 2026-12-06T12:17:10.696517+00:00`).
-5. [experiments/manifests/exp1b_curated_sft_manifest.metadata.json](experiments/manifests/exp1b_curated_sft_manifest.metadata.json) — Exp-1b archive (`corpus_manifest_hash = abec0b28…`, raw file SHA-256 `0ba1b9ba…`, `created_utc = 2026-12-13T09:56:42.688652+00:00`).
-6. [experiments/logs/nexus_20m_stem_main_report.json](experiments/logs/nexus_20m_stem_main_report.json) — Stage-1 training UTC (`2026-12-06T12:17:15.163034+00:00` to `2026-12-06T14:18:28.419750+00:00`).
-7. [NEXUS_EXPERIMENT_COMPARISON_REPORT.md](NEXUS_EXPERIMENT_COMPARISON_REPORT.md) — Verified checkpoint SHA-256s (`Stage-1`: `13af876a…`, `Exp-1b`: `a6eb2e76…`, `tokenizer.json`: `ae748482…`).
-8. [docs/DATA_CARD.md](docs/DATA_CARD.md) — Note: **currently outdated**; documents legacy 5M `main_v2` (with `wikimedia/wikipedia`), not Gen-0 `Exp-1b`.
-9. [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) — Frontend npm lockfile licenses complete; Section 3 datasets marked pending verification.
-10. [README.md](README.md), [LICENSE](LICENSE) (`MIT License`, `Copyright (c) 2026 NEXUS-LLM Contributors`), [docs/GEN0_RELEASE_CHECKLIST.md](docs/GEN0_RELEASE_CHECKLIST.md), [web/src/config/releaseArtifacts.ts](web/src/config/releaseArtifacts.ts), [web/public/_headers](web/public/_headers).
+1. [NEXUS_GEN0_DATASET_LICENSE_AUDIT.md](DATASET_LICENSE_AUDIT_3_3_1.md) — Phase 3.3.1 audit.
+2. [NEXUS_GEN0_LICENSE_REMEDIATION_REPORT.md](LICENSE_REMEDIATION_3_3_2.md) — Phase 3.3.2 remediation prep.
+3. [NEXUS_GEN0_PHASE3_3_3_PROVENANCE_RECOVERY.md](PROVENANCE_RECOVERY_3_3_3.md) — Phase 3.3.3 Drive recovery report.
+4. [experiments/manifests/stem_v3_main_manifest.metadata.json](../../experiments/manifests/stem_v3_main_manifest.metadata.json) — Stage-1 archive (`corpus_manifest_hash = 35c29a21…`, raw file SHA-256 `2daeed72…`, `created_utc = 2026-12-06T12:17:10.696517+00:00`).
+5. [experiments/manifests/exp1b_curated_sft_manifest.metadata.json](../../experiments/manifests/exp1b_curated_sft_manifest.metadata.json) — Exp-1b archive (`corpus_manifest_hash = abec0b28…`, raw file SHA-256 `0ba1b9ba…`, `created_utc = 2026-12-13T09:56:42.688652+00:00`).
+6. [experiments/logs/nexus_20m_stem_main_report.json](../../experiments/logs/nexus_20m_stem_main_report.json) — Stage-1 training UTC (`2026-12-06T12:17:15.163034+00:00` to `2026-12-06T14:18:28.419750+00:00`).
+7. [NEXUS_EXPERIMENT_COMPARISON_REPORT.md](../experiments/EXPERIMENT_COMPARISON.md) — Verified checkpoint SHA-256s (`Stage-1`: `13af876a…`, `Exp-1b`: `a6eb2e76…`, `tokenizer.json`: `ae748482…`).
+8. [docs/DATA_CARD.md](../DATA_CARD.md) — Note: **currently outdated**; documents legacy 5M `main_v2` (with `wikimedia/wikipedia`), not Gen-0 `Exp-1b`.
+9. [docs/THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) — Frontend npm lockfile licenses complete; Section 3 datasets marked pending verification.
+10. [README.md](../../README.md), [LICENSE](../../LICENSE) (`MIT License`, `Copyright (c) 2026 NEXUS-LLM Contributors`), [docs/GEN0_RELEASE_CHECKLIST.md](../GEN0_RELEASE_CHECKLIST.md), [web/src/config/releaseArtifacts.ts](../../web/src/config/releaseArtifacts.ts), [web/public/_headers](../../web/public/_headers).
 
 ### 2.2 Authoritative Primary External Sources Fetched (2026-12-24)
 - Meta Llama 3.1 Community License Agreement (July 23, 2024): `https://www.llama.com/llama3_1/license/` (full text fetched)

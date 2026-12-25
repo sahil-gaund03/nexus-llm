@@ -2,7 +2,7 @@
 
 - **Final Verdict:** **`MIXED / TARGET NOT MET — Hypothesis Rejected on Exact Math Accuracy (`0/5` Benchmark Math, `0/100` `gsm8k_test`), While Step-Template Fluency Improved (`0.1528 -> 0.3333` Mode A Math Concept Score); STOP GATE Active`**
 - **Execution Identity:** `git_commit: 38bbc9e0496a6af5cf2d9372967dcd037beff45c` (`38bbc9e`, descendant of `71afead` verified), `global_step: 2000`, `parameter_count: 17465088`, `elapsed_sec: 779.917`, `Tesla T4` (`torch.float16`), `peak_cuda_mb: 6519.92`
-- **Artifacts & Isolation:** Saved in `/content/drive/MyDrive/nexus-llm-runs/exp1c_math_sft_run/` (`best_val.pt`, `latest.pt`, `step_0001500.pt`, `step_0001750.pt`, `step_0002000.pt`, `metrics.jsonl`, `run_metadata.json`) and `/content/drive/MyDrive/nexus-llm-runs/exp1c_v2_live_results/`. Unchanged [training_20m_sft_v3.yaml](configs/training_20m_sft_v3.yaml) and [model_nexus_20m.yaml](configs/model_nexus_20m.yaml).
+- **Artifacts & Isolation:** Saved in `/content/drive/MyDrive/nexus-llm-runs/exp1c_math_sft_run/` (`best_val.pt`, `latest.pt`, `step_0001500.pt`, `step_0001750.pt`, `step_0002000.pt`, `metrics.jsonl`, `run_metadata.json`) and `/content/drive/MyDrive/nexus-llm-runs/exp1c_v2_live_results/`. Unchanged [training_20m_sft_v3.yaml](../../../configs/training_20m_sft_v3.yaml) and [model_nexus_20m.yaml](../../../configs/model_nexus_20m.yaml).
 
 ---
 
@@ -100,7 +100,7 @@ Additional `Exp-1c v2` observations: `98/100` completions emitted extractable nu
 
 ## 8. Held-Out `stage6a_v2` Comparison (`Exp-1a` vs. `Exp-1b` vs. `Exp-1c v2`)
 
-All runs used identical deterministic greedy decoding (`T = 0.0`, `max_new_tokens = 192`, `penalty_scope = "generated"`, `seed = 42+idx`) on `STAGE6A_ACCURACY_AUDIT/benchmark/diagnostic_benchmark.json`. Baseline numbers are sourced from [EXP1A_RESULTS_REPORT.md](EXP1A_RESULTS_REPORT.md) and [EXP1B_RESULTS_REPORT.md](EXP1B_RESULTS_REPORT.md).
+All runs used identical deterministic greedy decoding (`T = 0.0`, `max_new_tokens = 192`, `penalty_scope = "generated"`, `seed = 42+idx`) on `STAGE6A_ACCURACY_AUDIT/benchmark/diagnostic_benchmark.json`. Baseline numbers are sourced from [EXP1A_RESULTS_REPORT.md](../exp1a/EXP1A_RESULTS_REPORT.md) and [EXP1B_RESULTS_REPORT.md](../exp1b/EXP1B_RESULTS_REPORT.md).
 
 ### 8.1 `rep_penalty = 1.0` (`stage6a_v2_rep1_0.json`)
 

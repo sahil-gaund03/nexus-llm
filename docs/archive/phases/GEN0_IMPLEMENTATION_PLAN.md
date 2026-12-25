@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12 (`torch`, `onnx`, `onnxruntime`, `tokenizers==0.22.2`), Next.js (App Router static export), React, TypeScript, Tailwind CSS, shadcn/ui, Lucide Icons, Framer Motion, Recharts, `onnxruntime-web`, `react-markdown`, `Cloudflare Pages Free`, `Hugging Face Hub`.
 
-**Spec:** [NEXUS_GEN0_PRODUCT_SPEC.md](../NEXUS_GEN0_PRODUCT_SPEC.md) | [UI_DESIGN_SPEC.md](UI_DESIGN_SPEC.md) | [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md) | [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md) | [GEN0_RELEASE_CHECKLIST.md](GEN0_RELEASE_CHECKLIST.md)
+**Spec:** [NEXUS_GEN0_PRODUCT_SPEC.md](../../PRODUCT_SPEC.md) | [UI_DESIGN_SPEC.md](../../UI_DESIGN_SPEC.md) | [TECHNICAL_ARCHITECTURE.md](../../TECHNICAL_ARCHITECTURE.md) | [SECURITY_PRIVACY.md](../../SECURITY_PRIVACY.md) | [GEN0_RELEASE_CHECKLIST.md](../../GEN0_RELEASE_CHECKLIST.md)
 
 ## Global Constraints
 
@@ -143,7 +143,7 @@ Phase 1 (Python ONNX Export, Tokenizer Golden Vectors & Parity Validation)
 
 **Dependencies:** Phase 2 verified Web Worker client API.
 **Tasks:**
-- [ ] Implement responsive desktop (`260px` collapsible sidebar) and mobile (`< 768px` drawer, `100dvh` virtual keyboard-safe composer) layouts per [UI_DESIGN_SPEC.md](UI_DESIGN_SPEC.md).
+- [ ] Implement responsive desktop (`260px` collapsible sidebar) and mobile (`< 768px` drawer, `100dvh` virtual keyboard-safe composer) layouts per [UI_DESIGN_SPEC.md](../../UI_DESIGN_SPEC.md).
 - [ ] Keep `/` clean and ChatGPT-style (`"An independently built language model"`, `Load NEXUS` CTA, zero preload, 4 suggested prompts, single-turn notice); wire `/playground` to the same singleton Web Worker with formatted prompt preview (`Question: <q>\nAnswer:`), token ID/count breakdown, and timing readouts.
 - [ ] Implement IndexedDB conversation CRUD (`New`, `Rename`, `Delete`, `Clear All`, local JSON/MD export) with safe Markdown rendering (`react-markdown` + `remark-gfm`, no `rehype-raw`, URL protocol allowlist, **remote Markdown images explicitly disabled**). Verify prior turns are NEVER sent in Gen-0 model prompts, and display clear storage eviction / shared-device / experimental disclaimers.
 
@@ -187,7 +187,7 @@ Phase 1 (Python ONNX Export, Tokenizer Golden Vectors & Parity Validation)
 **Tasks:**
 - [ ] Measure and record real performance metrics (desktop Chrome, desktop Firefox, Android Chrome, iOS Safari if capable) into `/benchmarks` verified JSON (`TTFT`, `tok/s`, download size/time, memory, device string).
 - [ ] Verify draft CSP (`'wasm-unsafe-eval'`, banned `'unsafe-eval'`, Next.js hydration, exact verified HF redirect origins), `COOP`/`COEP`/`CORP`/CORS headers, zero prompt network requests, secret scan on `web/out/`, `npm audit --omit=dev`, and Cloudflare Pages `<= 25 MiB` per-file rule.
-- [ ] Run full manual & Playwright walk-through of every checklist item in [GEN0_RELEASE_CHECKLIST.md](GEN0_RELEASE_CHECKLIST.md).
+- [ ] Run full manual & Playwright walk-through of every checklist item in [GEN0_RELEASE_CHECKLIST.md](../../GEN0_RELEASE_CHECKLIST.md).
 
 **Acceptance Criteria:**
 - All applicable items in `docs/GEN0_RELEASE_CHECKLIST.md` checked with recorded logs/evidence.
