@@ -47,17 +47,33 @@ export default function DocsPage() {
           <li>Click <strong style={{ color: "var(--ink-primary)" }}>Load NEXUS</strong> explicitly. Zero weights download on initial load.</li>
           <li>Chat stores conversation history locally in IndexedDB for display only. Each request strictly sends a single-turn prompt (<code>Question: … \nAnswer:</code>).</li>
           <li>Playground exposes formatted prompts, the KV-cache/stateless engine toggle, and experimental sampling controls.</li>
-          <li>The public Hugging Face artifact revision URL awaits Gate 3 approval. Unpinned static builds display an availability notice instead of calling external APIs.</li>
+          <li>The public Hugging Face artifact revision URL is not yet pinned. Unpinned static builds display an availability notice instead of calling external APIs.</li>
         </ul>
       </section>
 
       <section id="datasets" className="scroll-mt-16 space-y-2.5 border-t pt-8" style={{ borderColor: "var(--border)" }}>
         <h2 className="text-[17px] font-semibold tracking-[-0.015em]">Datasets and licensing</h2>
-        <p className="text-[14px] leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
-          Training and evaluation draw from Cosmopedia (OpenStax, Khan Academy, auto_math_text),
-          FineWeb-Edu (sample-10BT), SmolTalk, and GSM8K. License compliance is{" "}
-          <strong style={{ color: "var(--status-warn)" }}>pending verification</strong> against exact
-          dataset revisions and upstream licenses before public artifact release.
+        <ul className="list-disc space-y-1.5 pl-5 text-[14px] leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
+          <li>
+            <strong style={{ color: "var(--ink-primary)" }}>Cosmopedia</strong> (<code>openstax</code>, <code>khanacademy</code>, <code>auto_math_text</code>) — <code>Apache-2.0</code>; synthetic educational corpus generated via <code>Mixtral-8x7B-Instruct-v0.1</code>.
+          </li>
+          <li>
+            <strong style={{ color: "var(--ink-primary)" }}>FineWeb-Edu</strong> (<code>sample-10BT</code>, <code>score &gt;= 3.5</code>) — <code>ODC-By-1.0</code> + Common Crawl Terms of Use. Derived from Common Crawl web archives; underlying webpages remain subject to third-party copyrights and Section 9 indemnification terms.
+          </li>
+          <li>
+            <strong style={{ color: "var(--ink-primary)" }}>SmolTalk</strong> (<code>smol-magpie-ultra</code>) — <code>Apache-2.0</code> (dataset); synthetically generated via Meta <code>Llama-3.1-405B-Instruct</code>. <strong style={{ color: "var(--ink-primary)" }}>Built with Llama</strong> ({" "}
+            <a href="https://www.llama.com/llama3_1/license/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--ink-primary)]">
+              Llama 3.1 Community License
+            </a>
+            ). Transitive applicability of Section 1.b.i naming to third-party <code>Apache-2.0</code> datasets remains unresolved.
+          </li>
+          <li>
+            <strong style={{ color: "var(--ink-primary)" }}>GSM8K</strong> (<code>main</code>) — <code>MIT License</code>, Copyright (c) 2021 OpenAI.
+          </li>
+        </ul>
+        <p className="text-[13px] leading-relaxed" style={{ color: "var(--ink-muted)" }}>
+          Gen-0 (<code>Exp-1b</code>) contains zero <code>wikimedia/wikipedia</code> (<code>CC-BY-SA-3.0 / GFDL</code>) data. Historical Hugging Face commit SHAs were not pinned (<code>revision: null</code>) during data preparation and cannot be retroactively verified. Model-weight redistribution legal status remains{" "}
+          <strong style={{ color: "var(--status-warn)" }}>unverified</strong> pending resolution of the Llama 3.1 naming and Common Crawl nuances.
         </p>
       </section>
 

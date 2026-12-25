@@ -63,6 +63,8 @@ For local end-to-end inference testing against locally exported ONNX artifacts, 
 - Technical architecture: [`docs/TECHNICAL_ARCHITECTURE.md`](docs/TECHNICAL_ARCHITECTURE.md)
 - Security & privacy: [`docs/SECURITY_PRIVACY.md`](docs/SECURITY_PRIVACY.md)
 - Third-party notices: [`docs/THIRD_PARTY_NOTICES.md`](docs/THIRD_PARTY_NOTICES.md)
+- Data card: [`docs/DATA_CARD.md`](docs/DATA_CARD.md)
+- Independent release record: [`docs/GEN0_INDEPENDENT_RELEASE_RECORD.md`](docs/GEN0_INDEPENDENT_RELEASE_RECORD.md)
 - Dependency security audit: [`docs/GEN0_PHASE3_1_DEPENDENCY_SECURITY_REPORT.md`](docs/GEN0_PHASE3_1_DEPENDENCY_SECURITY_REPORT.md)
 - UI redesign & audit: [`docs/GEN0_PHASE3_2_UI_REDESIGN_REPORT.md`](docs/GEN0_PHASE3_2_UI_REDESIGN_REPORT.md)
 - System prompt evaluation: [`docs/GEN0_SYSTEM_PROMPT_EVALUATION.md`](docs/GEN0_SYSTEM_PROMPT_EVALUATION.md)
@@ -72,5 +74,5 @@ For local end-to-end inference testing against locally exported ONNX artifacts, 
 
 - **Source code:** Licensed under the [MIT License](LICENSE).
 - **Third-party packages:** Summarized in [`docs/THIRD_PARTY_NOTICES.md`](docs/THIRD_PARTY_NOTICES.md).
-- **Dataset licenses:** Compliance for upstream training/eval corpora (`Cosmopedia`, `FineWeb-Edu`, `SmolTalk`, `GSM8K`) is **pending verification** against exact dataset versions and original licenses prior to public weight release.
+- **Dataset licenses & caveats:** Full attribution notices are documented in [`docs/DATA_CARD.md`](docs/DATA_CARD.md) and [`docs/THIRD_PARTY_NOTICES.md`](docs/THIRD_PARTY_NOTICES.md) (`Cosmopedia` `Apache-2.0`, `FineWeb-Edu` `ODC-By-1.0` + Common Crawl ToU, `SmolTalk:smol-magpie-ultra` `Apache-2.0` [synthetic via Meta `Llama-3.1-405B-Instruct`, **Built with Llama**], `GSM8K` `MIT`; zero `Simple English Wikipedia`). Weight redistribution remains **`UNVERIFIED`** due to unpinned historical HF dataset SHAs (`revision: null`), Llama 3.1 Section `1.b.i` transitive naming uncertainty, and Common Crawl third-party webpage / Section 9 terms.
 - **Model & tokenizer digests:** App-pinned in `web/src/config/releaseArtifacts.ts` and verified via WebCrypto SHA-256 before initialization. Checkpoints (`.pt`), ONNX files (`.onnx`), and raw datasets (`.bin`, `.jsonl`) are excluded from Git.

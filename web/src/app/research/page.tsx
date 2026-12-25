@@ -59,22 +59,22 @@ const DATASETS = [
   {
     name: "HuggingFaceTB/cosmopedia (openstax, khanacademy, auto_math_text)",
     stage: "Stage-1 pretrain & STEM replay",
-    license: "Pending verification",
+    license: "Apache-2.0 (SHA unpinned)",
   },
   {
-    name: "HuggingFaceFW/fineweb-edu (sample-10BT)",
-    stage: "Stage-1 pretrain",
-    license: "Pending verification",
+    name: "HuggingFaceFW/fineweb-edu (sample-10BT, score >= 3.5)",
+    stage: "Stage-1 pretrain & STEM replay",
+    license: "ODC-By-1.0 + CC ToU (legal review open)",
   },
   {
-    name: "HuggingFaceTB/smoltalk",
-    stage: "Stage-2 / Stage-3 / Exp-1a–1c SFT",
-    license: "Pending verification",
+    name: "HuggingFaceTB/smoltalk (smol-magpie-ultra)",
+    stage: "Stage-2 / Exp-1b SFT (Built with Llama)",
+    license: "Apache-2.0 · Llama 3.1 1.b.i review open",
   },
   {
-    name: "openai/gsm8k",
+    name: "openai/gsm8k (main)",
     stage: "SFT & gsm8k_test[:100] eval",
-    license: "Pending verification",
+    license: "MIT (Copyright (c) 2021 OpenAI)",
   },
   {
     name: "NEXUS synthetic math drills",
@@ -149,9 +149,13 @@ export default function ResearchPage() {
       <section className="space-y-3 border-t pt-8" style={{ borderColor: "var(--border)" }}>
         <h2 className="text-[17px] font-semibold tracking-[-0.015em]">Datasets and licensing</h2>
         <p className="text-[13px] leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
-          Dataset licenses are marked <strong style={{ color: "var(--status-warn)" }}>pending verification</strong>{" "}
-          against exact dataset revisions and upstream source licenses. No blanket Apache-2.0, MIT,
-          or ODC-By claims are asserted in Gen-0 v0.1.
+          Published dataset licenses and build manifests are verified (zero{" "}
+          <code>Simple English Wikipedia</code> in Gen-0 <code>Exp-1b</code>). Historical Hugging
+          Face commit SHAs were unpinned (<code>revision: null</code>). Overall model-weight
+          redistribution legal status remains{" "}
+          <strong style={{ color: "var(--status-warn)" }}>unverified</strong> due to open Meta
+          Llama 3.1 Section 1.b.i transitive naming and Common Crawl third-party webpage / Section 9
+          questions. See <code>docs/DATA_CARD.md</code> and <code>docs/THIRD_PARTY_NOTICES.md</code>.
         </p>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-[13px]">

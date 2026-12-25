@@ -122,7 +122,7 @@ function resolveTrustedArtifactUrls(mode: EngineMode): {
     modelUrl: null,
     tokenizerUrl: null,
     message:
-      "Model artifacts are not yet published (awaiting release authorization and pinned Hugging Face 40-char commit SHA). No external LLM API or fallback model is used.",
+      "Model artifacts are not yet published (pinned Hugging Face 40-char commit SHA is not configured). No external LLM API or fallback model is used.",
   };
 }
 
